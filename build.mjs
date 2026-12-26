@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {loadPyodide} from 'pyodide';
+process.on('uncaughtException', e => { fs.writeSync(1, 'BUILD ERROR: ' + String(e?.message ?? e).slice(-2000) + '\n'); process.exit(1); });
 
 const CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const FONT = 'https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/';
