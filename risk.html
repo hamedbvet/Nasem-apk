@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سیستم ارزیابی ریسک بیماری‌های متابولیک گاو شیری</title>
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2128; --border:#30363d;
+  --accent:#e6a817; --text:#e6edf3; --text-muted:#8b949e; --text-dim:#4d5560;
+  --risk-0:#2ea043; --risk-low:#6cb35a; --risk-mid:#e6a817; --risk-high:#d97706; --risk-crit:#c44b2b;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Vazirmatn',sans-serif;min-height:100vh;padding:20px 16px;
+  background-image:radial-gradient(ellipse at 10% 0%,rgba(230,168,23,.06) 0%,transparent 50%),radial-gradient(ellipse at 90% 100%,rgba(196,75,43,.06) 0%,transparent 50%);}
+.page-wrapper{max-width:680px;margin:0 auto;}
+
+/* ── App Header ── */
+.app-header{text-align:center;padding:28px 16px 20px;margin-bottom:8px;position:relative;}
+.app-header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:180px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+.app-badge{display:inline-block;background:rgba(230,168,23,.12);border:1px solid rgba(230,168,23,.3);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:2px;padding:4px 14px;border-radius:20px;margin-bottom:12px;}
+.app-header h1{font-size:20px;font-weight:800;line-height:1.4;margin-bottom:4px;}
+.app-header h1 span{color:var(--accent);}
+.app-header p{font-size:12px;color:var(--text-muted);}
+
+/* ── Tab bar ── */
+.tab-bar{display:flex;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px;margin:20px 0;flex-wrap:wrap;}
+.tab-btn{flex:1;min-width:120px;padding:10px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text-muted);font-family:'Vazirmatn',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;line-height:1.4;}
+.tab-btn:hover{color:var(--text);border-color:var(--border);}
+.tab-btn.active{background:rgba(230,168,23,.12);border-color:rgba(230,168,23,.35);color:var(--accent);}
+.tab-btn .tab-label{display:block;font-size:10px;font-weight:400;color:var(--text-dim);margin-top:2px;}
+.tab-btn.active .tab-label{color:var(--text-muted);}
+
+/* ── Tab panels ── */
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ── Section header ── */
+.tool-header{text-align:center;padding:24px 16px 20px;margin-bottom:20px;position:relative;}
+.tool-header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);}
+.header-badge{display:inline-block;background:rgba(230,168,23,.12);border:1px solid rgba(230,168,23,.3);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:2px;padding:4px 14px;border-radius:20px;margin-bottom:10px;}
+.tool-header h2{font-size:20px;font-weight:800;line-height:1.4;margin-bottom:4px;}
+.tool-header h2 span{color:var(--accent);}
+.tool-header p{font-size:12px;color:var(--text-muted);}
+
+/* ── Score bar ── */
+.score-bar{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:20px;}
+.score-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap;}
+.score-left{display:flex;align-items:baseline;gap:8px;}
+.score-cols{display:flex;gap:24px;align-items:baseline;flex-wrap:wrap;}
+.score-col-item{display:flex;align-items:baseline;gap:6px;}
+.score-col-item + .score-col-item{padding-right:24px;border-right:1px solid var(--border);}
+.score-big{font-size:44px;font-weight:800;line-height:1;}
+.score-big.accent{color:var(--accent);}
+.score-big.purple{color:#c084fc;}
+.score-denom{font-size:13px;color:var(--text-muted);}
+.score-sublabel{font-size:10px;color:var(--text-dim);margin-top:2px;}
+.score-status{display:flex;flex-direction:column;align-items:center;padding:10px 16px;border-radius:10px;background:rgba(46,160,67,.1);border:1px solid rgba(46,160,67,.3);min-width:100px;text-align:center;flex-shrink:0;}
+.status-icon{font-size:18px;margin-bottom:2px;}
+.status-text{font-size:12px;font-weight:700;color:var(--risk-0);}
+.meter-track{height:7px;background:var(--surface2);border-radius:10px;overflow:hidden;border:1px solid var(--border);margin-bottom:5px;}
+.meter-fill{height:100%;width:0%;border-radius:10px;background:linear-gradient(90deg,var(--risk-0),var(--risk-mid),var(--risk-crit));transition:width .8s ease;}
+.meter-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--text-dim);}
+.score-meta{font-size:11px;color:var(--text-muted);margin-top:8px;}
+.score-meta span{color:var(--accent);font-weight:600;}
+
+/* ── Sections grid ── */
+.sections-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:18px;}
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.section-card.full-width{grid-column:1;}
+.section-header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.section-header-left{display:flex;align-items:center;gap:8px;}
+.section-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.section-title{font-size:13px;font-weight:700;}
+.section-subtitle{font-size:10px;color:var(--text-muted);margin-top:1px;}
+.section-max{font-size:10px;color:var(--text-muted);background:var(--surface2);padding:2px 9px;border-radius:20px;border:1px solid var(--border);white-space:nowrap;}
+.section-max span{font-weight:700;color:var(--accent);}
+.section-body{padding:14px 16px;}
+
+/* ── Factors ── */
+.factor{margin-bottom:16px;}
+.factor:last-child{margin-bottom:0;}
+.factor+.factor{padding-top:14px;border-top:1px solid var(--border);}
+.factor-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.factor-name{font-size:12px;font-weight:600;color:var(--text);}
+.factor-score-display{font-size:11px;color:var(--text-muted);white-space:nowrap;}
+.factor-score-display span{font-weight:700;color:var(--accent);}
+.input-row{display:flex;align-items:center;gap:7px;margin-bottom:6px;}
+.factor-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Vazirmatn',sans-serif;font-size:12px;padding:5px 9px;border-radius:6px;width:100px;text-align:center;direction:ltr;outline:none;transition:border-color .2s;}
+.factor-input:focus{border-color:var(--accent);}
+.factor-input::placeholder{color:var(--text-dim);font-size:10px;}
+.input-unit{font-size:10px;color:var(--text-muted);}
+.ranges{display:flex;gap:3px;flex-wrap:wrap;}
+.range-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);font-family:'Vazirmatn',sans-serif;font-size:10px;padding:4px 3px;border-radius:5px;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;min-width:0;}
+.range-btn:hover{border-color:var(--accent);color:var(--text);}
+.range-btn.selected.score-0  {border-color:var(--risk-0);   background:rgba(46,160,67,.15); color:var(--risk-0);}
+.range-btn.selected.score-low{border-color:var(--risk-low); background:rgba(108,179,90,.15);color:var(--risk-low);}
+.range-btn.selected.score-mid{border-color:var(--risk-mid); background:rgba(230,168,23,.15);color:var(--risk-mid);}
+.range-btn.selected.score-high{border-color:var(--risk-high);background:rgba(217,119,6,.15);color:var(--risk-high);}
+.range-btn.selected.score-crit{border-color:var(--risk-crit);background:rgba(196,75,43,.15);color:var(--risk-crit);}
+.range-label{font-size:9px;white-space:normal;text-align:center;line-height:1.3;word-break:break-all;}
+.range-score{font-size:10px;font-weight:700;}
+
+/* ── BH box ── */
+.bh-box{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;margin-top:6px;}
+.bh-formula{font-size:11px;color:var(--text-muted);margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);direction:ltr;text-align:center;}
+.bh-formula strong{color:var(--text);}
+.bh-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.bh-row label{font-size:10px;color:var(--text-muted);}
+.bh-result{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted);margin-bottom:8px;}
+.bh-val{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--accent);min-width:52px;text-align:center;}
+.auto-badge{font-size:9px;background:rgba(46,160,67,.15);color:var(--risk-0);border:1px solid rgba(46,160,67,.3);padding:1px 6px;border-radius:20px;font-weight:600;}
+
+/* ── Glucogenic box ── */
+.gluco-box{background:var(--surface2);border:1px solid rgba(46,160,67,.25);border-radius:9px;padding:12px 14px;}
+.gluco-note{font-size:10px;color:var(--text-muted);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border);line-height:1.6;}
+.gluco-note strong{color:var(--risk-0);}
+.gluco-inputs{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.gluco-row{display:flex;align-items:center;gap:6px;}
+.gluco-label{font-size:10px;color:var(--text-muted);flex:1;}
+.gluco-label strong{display:block;font-size:11px;color:var(--text);}
+.gluco-coeff{font-size:9px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);padding:2px 6px;border-radius:20px;white-space:nowrap;}
+.gluco-result-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);}
+.gluco-result-label{font-size:11px;color:var(--text-muted);}
+.gluco-result-val{font-size:14px;font-weight:700;color:var(--risk-0);background:rgba(46,160,67,.1);border:1px solid rgba(46,160,67,.3);padding:3px 12px;border-radius:7px;min-width:70px;text-align:center;direction:ltr;}
+.gluco-score-row{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text-muted);}
+
+/* ── Sev note ── */
+.sev-note{background:rgba(192,132,252,.06);border:1px solid rgba(192,132,252,.2);border-radius:7px;padding:7px 12px;margin-bottom:12px;font-size:10px;color:var(--text-muted);}
+.sev-note strong{color:#c084fc;}
+
+/* ── Interp table ── */
+.interp-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:18px;}
+.interp-header{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.interp-header h3{font-size:13px;font-weight:700;}
+.interp-rows{padding:8px 18px;}
+.interp-row{display:grid;grid-template-columns:72px auto 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);transition:all .2s;}
+.interp-row:last-child{border-bottom:none;}
+.interp-row.active{background:rgba(230,168,23,.05);border-radius:7px;padding:8px 7px;margin:0 -7px;}
+.interp-range{font-size:12px;font-weight:700;color:var(--text);}
+.interp-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.interp-desc{font-size:10px;color:var(--text-muted);}
+.badge-green {background:rgba(46,160,67,.15); color:var(--risk-0);   border:1px solid rgba(46,160,67,.3);}
+.badge-yellow{background:rgba(230,168,23,.15);color:var(--risk-mid); border:1px solid rgba(230,168,23,.3);}
+.badge-orange{background:rgba(217,119,6,.15); color:var(--risk-high);border:1px solid rgba(217,119,6,.3);}
+.badge-red   {background:rgba(196,75,43,.15); color:var(--risk-crit);border:1px solid rgba(196,75,43,.3);}
+
+/* ── Section colors ── */
+.color-rumen {background:rgba(59,130,246,.15); color:#60a5fa;}
+.color-bh    {background:rgba(168,85,247,.15);  color:#c084fc;}
+.color-lipid {background:rgba(234,88,12,.15);   color:#fb923c;}
+.color-mfd   {background:rgba(20,184,166,.15);  color:#2dd4bf;}
+.color-carb  {background:rgba(234,88,12,.15);   color:#fb923c;}
+.color-phys  {background:rgba(59,130,246,.15);  color:#60a5fa;}
+.color-buffer{background:rgba(20,184,166,.15);  color:#2dd4bf;}
+.color-energy{background:rgba(234,88,12,.15);   color:#fb923c;}
+.color-hepatic{background:rgba(168,85,247,.15); color:#c084fc;}
+.color-transit{background:rgba(20,184,166,.15); color:#2dd4bf;}
+.color-gluco {background:rgba(46,160,67,.15);   color:#4ade80;}
+
+/* ── Buttons ── */
+.btn-reset{display:block;width:100%;margin-top:16px;background:var(--surface);border:1px solid var(--border);color:var(--text-muted);font-family:'Vazirmatn',sans-serif;font-size:12px;padding:10px;border-radius:9px;cursor:pointer;transition:all .2s;}
+.btn-reset:hover{border-color:var(--accent);color:var(--accent);}
+.btn-pdf{display:inline-flex;align-items:center;gap:5px;background:rgba(230,168,23,.1);border:1px solid rgba(230,168,23,.35);color:var(--accent);font-family:'Vazirmatn',sans-serif;font-size:11px;font-weight:600;padding:7px 14px;border-radius:7px;cursor:pointer;transition:all .2s;margin-top:10px;}
+.btn-pdf:hover{background:rgba(230,168,23,.18);}
+
+/* ── Tooltip ── */
+.tip-wrap{position:relative;display:inline-flex;align-items:center;gap:4px;}
+.tip-icon{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:rgba(230,168,23,.15);border:1px solid rgba(230,168,23,.3);color:var(--accent);font-size:9px;font-weight:700;cursor:pointer;flex-shrink:0;line-height:1;user-select:none;}
+.tip-box{display:none;position:absolute;right:0;top:22px;z-index:200;background:#1a2030;border:1px solid rgba(230,168,23,.4);border-radius:9px;padding:10px 12px;width:280px;box-shadow:0 8px 24px rgba(0,0,0,.6);}
+.tip-icon:hover + .tip-box{display:block;}
+.tip-mech{font-size:11px;color:var(--text);line-height:1.6;margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.tip-refs{font-size:10px;color:var(--text-muted);line-height:1.5;direction:ltr;text-align:left;}
+.tip-refs strong{color:var(--accent);display:block;margin-bottom:2px;font-size:10px;}
+
+/* ── Print References ── */
+.ref-section{display:none;}
+@media print{
+  .ref-section{display:block;margin-top:20px;padding-top:14px;border-top:2px solid var(--border);break-before:page;}
+  .ref-section h2{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text);}
+  .ref-group{margin-bottom:10px;}
+  .ref-group-title{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:4px;display:block;}
+  .ref-item{font-size:9px;color:var(--text-muted);line-height:1.7;direction:ltr;text-align:left;padding-right:12px;position:relative;display:block;}
+  .ref-item::before{content:'·';position:absolute;right:2px;}
+}
+
+/* ── Footer attribution ── */
+.attribution{text-align:center;padding:28px 16px 20px;border-top:1px solid var(--border);margin-top:24px;}
+.attribution-names{font-size:15px;font-weight:800;color:var(--text);letter-spacing:.5px;margin-bottom:4px;}
+.attribution-company{font-size:12px;color:var(--text-muted);}
+
+@media(max-width:640px){
+  .sections-grid{grid-template-columns:1fr;}
+  .section-card.full-width{grid-column:1;}
+  .score-top{flex-direction:column;align-items:flex-start;}
+  .interp-row{grid-template-columns:60px auto 1fr;}
+  .tab-btn{min-width:90px;font-size:11px;}
+  .score-cols{gap:14px;}
+  .score-col-item+.score-col-item{padding-right:14px;}
+}
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  body{padding:6px!important;}
+  .tab-bar,.btn-reset,.btn-pdf{display:none!important;}
+  .tab-panel{display:block!important;}
+  .tab-panel:not(.active){display:none!important;}
+  .page-wrapper{max-width:100%!important;}
+  .section-card{break-inside:avoid;}
+  @page{margin:10mm;size:A4;}
+}
+
+/* ═══ v2 additions ═══ */
+body{font-family:'Vazirmatn','Vazir',Tahoma,'Segoe UI',sans-serif;}
+button,input,select{font-family:inherit;}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+[hidden]{display:none!important;}
+
+/* tooltips: tap/focus friendly */
+.tip-icon{background:rgba(230,168,23,.15);padding:0;}
+.tip-wrap.open .tip-box{display:block;}
+.tip-box{max-width:min(280px,calc(100vw - 48px));}
+.tip-box .tip-mech,.tip-box .tip-refs{display:block;}
+
+/* herd card + shared panel */
+.herd-card,.shared-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:12px 0;}
+.herd-card summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);}
+.herd-grid,.shared-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px;}
+.herd-grid label,.sh-field,.mod-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-muted);}
+.herd-grid input,.sh-field select,.mod-field select{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;font-size:12px;width:100%;}
+.shared-head h3{font-size:14px;font-weight:800;margin-bottom:2px;}
+.shared-head p{font-size:11px;color:var(--text-muted);line-height:1.6;}
+.mod-inp{display:flex;align-items:center;gap:6px;}
+.mod-inp .factor-input{width:100%;}
+.shared-derived{font-size:11px;color:var(--text-muted);margin-top:10px;min-height:16px;}
+.shared-derived b{color:var(--accent);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.herd-card .btn-row .btn-reset{flex:0 0 auto;}
+
+/* readouts, modifiers, notes */
+.readout{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:12px;}
+.ro-label{color:var(--text-muted);font-size:11px;}
+.mod-item{border-top:1px solid var(--border);padding:10px 0;display:flex;flex-direction:column;gap:8px;}
+.mod-item:first-of-type{border-top:0;}
+.mod-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mod-check{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;}
+.mod-check input{width:18px;height:18px;accent-color:var(--accent);}
+.mod-pct{margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--accent);direction:ltr;}
+.mod-note{font-size:11px;color:var(--text-muted);line-height:1.6;}
+.mod-note:empty{display:none;}
+.notes:empty,.drivers:empty,.concord:empty{display:none;}
+.notes{display:flex;flex-direction:column;gap:6px;margin:10px 0;}
+.note-gate,.note-mod,.note-mech{font-size:12px;line-height:1.7;padding:8px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface);}
+.note-gate{border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.08);}
+.note-mech{border-color:rgba(230,168,23,.35);}
+
+/* drivers + concordance */
+.drivers,.concord{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:12px 0;}
+.drv-title{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;}
+.driver-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 36px;align-items:center;gap:8px;font-size:11px;margin-bottom:6px;}
+.drv-label{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.drv-bar{height:6px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.drv-bar i{display:block;height:100%;background:var(--accent);border-radius:4px;}
+.driver-row b{direction:ltr;text-align:left;color:var(--text-muted);}
+.concord p{font-size:12px;line-height:1.8;margin-bottom:6px;}
+.concord p:last-child{margin-bottom:0;}
+
+.lib-row{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;padding:10px 14px;border-top:1px solid var(--border);font-size:12px;line-height:1.7;}
+.lib-row small{grid-column:2;color:var(--text-muted);direction:ltr;text-align:left;font-size:10px;}
+.disclaimer{font-size:11px;color:var(--text-muted);line-height:1.8;margin:14px 0 4px;padding:10px 12px;border:1px dashed var(--border);border-radius:9px;}
+.print-head{display:none;}
+.cat-btns .range-btn{flex:1 1 90px;}
+
+@media print{
+  .print-head{display:block;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;}
+  .print-head h1{font-size:15px;margin-bottom:4px;}
+  .print-head span{margin-inline-end:14px;font-size:11px;}
+  .herd-card,.shared-card .btn-row,.btn-row,.tip-wrap{display:none!important;}
+  .tab-panel:not(.active){display:none!important;}
+}
+body.quick .expert{display:none!important;}
+.mode-bar{text-align:center;}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--surface2:#f4f5f7;--border:#c9ced6;--text:#111;--text-muted:#444;--text-dim:#666;--accent:#8a6100;}
+  body{background:#fff!important;}
+  .mode-bar{display:none!important;}
+}
+</style>
+</head>
+<body>
+<div class="page-wrapper">
+<div class="app-header">
+  <div class="app-badge">سیستم ارزیابی ریسک تغذیه‌ای</div>
+  <h1>بیماری‌های متابولیک <span>گاو شیری</span></h1>
+  <p>ارزیابی یکپارچه MFD · SARA · کتوز دوره انتقال</p>
+</div>
+<details class="herd-card">
+  <summary>مشخصات گله و گزارش (اختیاری)</summary>
+  <div class="herd-grid">
+    <label>مزرعه<input data-herd="farm" type="text" autocomplete="off"></label>
+    <label>گروه<input data-herd="group" type="text" autocomplete="off"></label>
+    <label>DIM میانگین<input data-herd="dim" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label>تاریخ<input data-herd="date" type="text" autocomplete="off" placeholder="مثلاً ۱۴۰۵/۱۰/۰۱"></label>
+    <label>تهیه‌کننده<input data-herd="by" type="text" autocomplete="off"></label>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="btn-reset" data-act="export">💾 ذخیره‌ی داده (JSON)</button>
+    <button type="button" class="btn-reset" data-act="import">📂 بازیابی داده</button>
+    <input type="file" id="fileImport" hidden>
+  </div>
+</details>
+<div class="mode-bar"><button type="button" class="btn-pdf" data-act="mode" id="modeBtn"></button></div>
+<div class="tab-bar" id="tabs" role="tablist" aria-label="ابزارها"></div>
+<section class="shared-card" id="shared-panel" aria-label="مشخصات جیره"></section>
+<div id="panels"></div>
+<div class="print-head" id="printHead"></div>
+<div class="attribution">
+  <div class="attribution-names">H. Bahrami &nbsp;&nbsp;|&nbsp;&nbsp; Mehregan Mokamel Bartar</div>
+  <div class="attribution-company">سیستم ارزیابی ریسک بیماری‌های متابولیک گاو شیری</div>
+</div>
+</div>
+<script>
+'use strict';
+/* ════════════════════════════════════════════════════════════════
+   ENGINE — pure functions (no DOM). Scores are piecewise-linear,
+   aggregated per group, normalised to entered data, gated and modified.
+   ════════════════════════════════════════════════════════════════ */
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function toLatinDigits(s) {
+  return String(s)
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[٫،]/g, '.').replace(/,/g, '.').replace(/٬/g, '');
+}
+function parseNum(s) {
+  if (s === null || s === undefined) return NaN;
+  let t = String(s)
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/٬/g, '').replace(/−/g, '-').trim();
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+  else t = t.replace(/[,٫،\/]/g, '.');
+  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : NaN;
+}
+const LIMITS = {
+  starch:[0,60], fndf:[0,60], nfc:[0,70], pendf:[0,60], dmi:[5,45], bicarb:[0,600], dcad:[-300,800],
+  c182:[0,2000], tufa:[0,3000], ufashare:[0,100], dtrans:[0,800], atrans:[0,800], dstearic:[1,1500], dcis:[0,800], dc182:[0,600], dc183:[0,300],
+  mf:[1,8], mfbase:[2,7], days:[0,400], fpr:[0.4,2.5], fprs:[0.4,2.5], t58:[0,24], p55:[0,100],
+  nel:[0.9,2.2], cudmi:[3,25], cureq:[8,25], bcs:[1,5], dry:[0,200], pdose:[0,2000], ppre:[0,40], ppost:[0,60],
+  bhb:[0,10], prev:[0,100], nefap:[0,4], nefaq:[0,4]
+};
+function readNum(v, k) {
+  const x = parseNum(v[k]), l = LIMITS[k];
+  return (l && (x < l[0] || x > l[1])) ? NaN : x;
+}
+/* knots: [[x,score],...] ascending in x; linear between, clamped outside */
+function interp(k, x) {
+  const n = k.length;
+  if (x <= k[0][0]) return k[0][1];
+  if (x >= k[n - 1][0]) return k[n - 1][1];
+  for (let i = 1; i < n; i++) {
+    if (x <= k[i][0]) {
+      const [x0, y0] = k[i - 1], [x1, y1] = k[i];
+      return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    }
+  }
+  return k[n - 1][1];
+}
+const fmax = f => f.kind === 'cat' ? Math.max(...f.options.map(o => o.score)) : Math.max(...f.knots.map(k => k[1]));
+
+/* ── shared (lactating-diet) derived values ── */
+const FERM_MULT = [0.92, 1.0, 1.08];   // provisional starch-fermentability multipliers
+const PE_REF = { cncps: 22, '8': 18, '118': 31.2 };   // provisional reference per method
+function makeCtx(v) {
+  const n = k => readNum(v, k);
+  const starch = n('starch');
+  const ferm = (v.ferm === undefined || v.ferm === '') ? 1 : Number(v.ferm);
+  const pe = n('pendf');
+  const ref = PE_REF[v.pendfMethod];
+  const effStarch = isNaN(starch) ? null : starch * FERM_MULT[ferm];
+  const adj = effStarch === null ? 1 : 1 + (0.21 / 18) * (effStarch - 27);
+  const d = {
+    effStarch,
+    peRatio: (isNaN(pe) || !ref) ? null : pe / ref * 100,
+    peAdq: (isNaN(pe) || !ref || effStarch === null) ? null : pe / (ref * adj) * 100
+  };
+  return { v, n, d };
+}
+
+/* ── factor / group evaluation ── */
+function evalFactor(f, ctx) {
+  const max = fmax(f);
+  if (f.kind === 'cat') {
+    const i = ctx.v[f.id];
+    if (i === undefined || i === null || i === '') return { entered: false, max };
+    return { entered: true, value: Number(i), score: f.options[Number(i)].score, max };
+  }
+  const val = f.get ? f.get(ctx) : ctx.n(f.id);
+  if (val === null || val === undefined || Number.isNaN(val)) return { entered: false, max };
+  return { entered: true, value: val, score: interp(f.knots, val), max };
+}
+function evalGroup(g, ctx) {
+  const rows = g.factors.map(f => Object.assign({ f }, evalFactor(f, ctx)));
+  const ent = rows.filter(r => r.entered);
+  const totalMax = rows.reduce((a, r) => a + r.max, 0);
+  if (!ent.length) return { g, rows, entered: false, norm: null, points: 0, possible: 0, entMax: 0, totalMax };
+  const entMax = ent.reduce((a, r) => a + r.max, 0);
+  let norm;
+  if (g.agg === 'max') {
+    norm = Math.max(...ent.map(r => r.score / r.max));
+  } else if (g.agg === 'composite') {
+    const ns = ent.map(r => r.score / r.max);
+    const mx = Math.max(...ns), mean = ns.reduce((a, b) => a + b, 0) / ns.length;
+    norm = 0.6 * mx + 0.4 * mean;
+  } else {
+    norm = ent.reduce((a, r) => a + r.score, 0) / entMax;
+  }
+  const cap = g.cap || entMax;
+  // per-factor contribution in group points
+  if (g.agg === 'max') {
+    const ns = ent.map(r => r.score / r.max), ai = ns.indexOf(Math.max(...ns));
+    ent.forEach((r, i) => { r.contrib = i === ai ? cap * ns[i] : 0; });
+  } else if (g.agg === 'composite') {
+    const ns = ent.map(r => r.score / r.max);
+    const mx = Math.max(...ns); const ai = ns.indexOf(mx);
+    ent.forEach((r, i) => { r.contrib = cap * (0.6 * (i === ai ? ns[i] : 0) + 0.4 * ns[i] / ent.length); });
+  } else {
+    ent.forEach(r => { r.contrib = cap * r.score / entMax; });
+  }
+  return { g, rows, entered: true, norm, points: cap * norm, possible: cap, entMax, totalMax };
+}
+
+const TIER_LABELS = ['کم‌ریسک', 'متوسط', 'پرریسک', 'بحرانی'];
+function tierOf(x, thr) { return x < thr[0] ? 0 : x < thr[1] ? 1 : x < thr[2] ? 2 : 3; }
+const EV_LABELS = ['بدون شاهد', 'شاهد ضعیف', 'شاهد محتمل', 'تأییدشده'];
+
+function evalTool(tool, v) {
+  const ctx = makeCtx(v);
+  const gs = tool.groups.map(g => evalGroup(g, ctx));
+  const eg = gs.filter(x => x.entered);
+  const possible = eg.reduce((a, x) => a + x.possible, 0);
+  const points = eg.reduce((a, x) => a + x.points, 0);
+  const capAll = tool.groups.reduce((a, g) => a + (g.cap || 0), 0);
+  const completeness = capAll ? gs.reduce((a, x) => a + (x.entered ? (x.g.cap) * (x.entMax / x.totalMax) : 0), 0) / capAll * 100 : 0;
+  const base = possible ? points / possible * 100 : 0;
+  const gn = {}; gs.forEach(x => { gn[x.g.id] = x.entered ? x.norm : null; });
+
+  // modifiers
+  const mods = (tool.modifiers || []).map(m => {
+    const r = m.calc(ctx, gn);
+    return { m, pct: r ? r.pct : 0, active: !!(r && r.pct !== 0), note: r && r.note };
+  });
+  const pctSum = clamp(mods.reduce((a, x) => a + x.pct, 0), -30, 30);
+  let final = possible ? clamp(base * (1 + pctSum / 100), 0, 100) : 0;
+
+  // gate
+  const gate = tool.gate ? tool.gate(gn) : null;
+  let gated = false;
+  if (gate && gate.cap != null && final > gate.cap) { final = gate.cap; gated = true; }
+
+  // drivers (index points)
+  const drivers = [];
+  eg.forEach(x => x.rows.filter(r => r.entered).forEach(r => {
+    drivers.push({ label: r.f.label, pts: possible ? r.contrib / possible * 100 : 0 });
+  }));
+  drivers.sort((a, b) => b.pts - a.pts);
+
+  // evidence layer
+  let ev = null;
+  if (tool.evidence) {
+    const eg2 = evalGroup({ id: 'EV', factors: tool.evidence.factors, agg: 'sum' }, ctx);
+    if (eg2.entered) {
+      const strong = eg2.rows.filter(r => r.entered && !r.f.weak);
+      const norm = strong.length
+        ? 0.6 * Math.max(...strong.map(r => r.score / r.max)) + 0.4 * strong.reduce((a, r) => a + r.score / r.max, 0) / strong.length
+        : Math.min(0.4, eg2.norm);
+      ev = { norm, score10: norm * 10, level: norm < 0.2 ? 0 : norm < 0.45 ? 1 : norm < 0.7 ? 2 : 3, rows: eg2.rows };
+    } else ev = { norm: null, rows: eg2.rows, level: null };
+  }
+
+  const tier = possible ? tierOf(final, tool.tiers) : 0;
+  const res = {
+    gs, final, base, points, possible, completeness, tier, mods, pctSum, gate, gated, drivers, ev,
+    nEntered: gs.reduce((a, x) => a + x.rows.filter(r => r.entered).length, 0),
+    nTotal: gs.reduce((a, x) => a + x.rows.length, 0), gn, ctx
+  };
+  res.missing = tool.required.filter(([, ok]) => !ok(ctx)).map(([name]) => name);
+  res.ready = !res.missing.length;
+  res.concord = (res.ready && tool.concord) ? tool.concord(res, ctx) : [];
+  res.extra = (res.ready && tool.extra) ? tool.extra(res, ctx) : null;
+  return res;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   CONFIG
+   ════════════════════════════════════════════════════════════════ */
+const num = (id, label, unit, step, ph, knots, tip, extra) => Object.assign({ id, kind: 'num', label, unit, step, ph, knots, tip }, extra || {});
+const cat = (id, label, options, tip) => ({ id, kind: 'cat', label, options: options.map(([l, s]) => ({ label: l, score: s })), tip });
+const chk = (id, label, pct, tip, cond) => ({
+  id, label, tip, fields: [{ id, kind: 'check', label }],
+  calc: (ctx, g) => ctx.v[id] ? { pct: typeof pct === 'function' ? pct(g) : pct } : null
+});
+
+/* shared lactating-diet inputs (used by MFD + SARA) */
+const SHARED = [
+  { id: 'starch', label: 'نشاسته', unit: '%DM', step: 0.1, ph: 'مثلاً ۲۷' },
+  { id: 'fndf', label: 'NDF علوفه‌ای (fNDF)', unit: '%DM', step: 0.1, ph: 'مثلاً ۱۹' },
+  { id: 'nfc', label: 'NFC', unit: '%DM', step: 0.1, ph: 'مثلاً ۳۹' },
+  { id: 'pendf', label: 'peNDF', unit: '%DM', step: 0.1, ph: 'مثلاً ۱۷' },
+  { id: 'dmi', label: 'مصرف ماده خشک (DMI)', unit: 'kg/d', step: 0.1, ph: 'مثلاً ۲۴' },
+  { id: 'bicarb', label: 'بی‌کربنات سدیم', unit: 'g/d', step: 10, ph: '۰ = ندارد' }
+];
+const SHARED_SELECTS = [
+  { id: 'pendfMethod', label: 'روش peNDF', options: [['انتخاب کنید', ''], ['CNCPS (Mertens)', 'cncps'], ['PSPS >8 mm', '8'], ['PSPS >1.18 mm', '118']], def: '' },
+  { id: 'ferm', label: 'سرعت تخمیر نشاسته', options: [['کند (ذرت خشک درشت، سورگوم)', 0], ['متوسط (ذرت آسیاب‌شده)', 1], ['سریع (جو، ذرت رطوبت‌بالا)', 2]], def: 1 },
+  { id: 'heat', label: 'تنش گرمایی (THI > 72)', options: [['ندارد', 0], ['دارد', 1]], def: 0 }
+];
+
+const effStarchF = (id, label, knots, tip) => num(id, label, '%DM', 0.1, '', knots, tip, { shared: true, get: c => c.d.effStarch });
+
+const TIP_STARCH_MFD = {
+  mech: 'نشاسته‌ی تخمیرپذیر بالا → پروپیونات/لاکتات بیشتر → pH پایین‌تر → شیفت BH به مسیر trans-10. نشاسته‌ی مؤثر = نشاسته × ضریب سرعت تخمیر (۰٫۹۲/۱٫۰/۱٫۰۸؛ موقتی). در مدل القای MFD، نشاسته ≈۲۲–۲۴٪ کم‌خطر و ≈۲۷–۲۹٪ پرخطر بود.',
+  refs: ['Rico & Harvatine, J. Dairy Sci. 2013;96:6621–6630', 'Harvatine, Mid-South Ruminant Nutrition Conf. 2012', 'Bauman & Griinari, J. Dairy Sci. 2003;86:3371–3383']
+};
+const TIP_FNDF = {
+  mech: 'fNDF کم → کاهش جویدن و بزاق‌سازی → بافر ضعیف‌تر شکمبه → تشدید شرایط BH ناقص.',
+  refs: ['NRC 2001; Beauchemin & Yang, J. Dairy Sci. 2005;88:1228–1240', 'Zebeli et al., J. Dairy Sci. 2008;91:2595–2604']
+};
+const TIP_PE8 = {
+  mech: 'peNDF هر روش با مرجع همان روش مقایسه می‌شود و تبدیلی بین روش‌ها انجام نمی‌شود: CNCPS ≈۲۲٪، PSPS>8mm ≈۱۸٪، PSPS>1.18mm ≈۳۱٫۲٪ (موقتی).',
+  refs: ['Mertens, J. Dairy Sci. 1997;80:1463–1481', 'Zebeli et al., J. Dairy Sci. 2012;95:1041–1056']
+};
+
+const MFD = {
+  id: 'mfd', title: 'Milk Fat Depression', fa: 'چک‌لیست ریسک Milk Fat Depression',
+  tiers: [25, 50, 75],
+  groups: [
+    {
+      id: 'E', label: 'محیط شکمبه', en: 'Rumen Fermentation Environment', icon: '🌾', cls: 'color-rumen', cap: 30, agg: 'sum',
+      factors: [
+        effStarchF('m_starch', 'نشاسته مؤثر (از پنل جیره)', [[23, 0], [26, 2], [29, 5], [31, 9], [33, 12]], TIP_STARCH_MFD),
+        Object.assign(effStarchF('m_fndf', 'fNDF (از پنل جیره)', [[14, 12], [16, 9], [18, 5], [20, 2], [22, 0]], TIP_FNDF), { get: c => { const x = c.n('fndf'); return isNaN(x) ? null : x; } }),
+        num('m_pendf', 'peNDF، درصد از مرجع روش', '%', 1, '', [[65, 6], [80, 4], [89, 2], [100, 0]], TIP_PE8, { shared: true, get: c => c.d.peRatio })
+      ]
+    },
+    {
+      id: 'S', label: 'سوبسترای اسید چرب غیراشباع', en: 'Unsaturated FA Substrate (Rumen-Active)', icon: '🧪', cls: 'color-lipid', cap: 20, agg: 'composite',
+      note: 'این سه فاکتور همبسته‌اند؛ امتیاز گروه ترکیبی (۶۰٪ بیشینه + ۴۰٪ میانگین) است تا شمارش مضاعف نشود. جای EE کل، «سهم UFA از کل اسید چرب» آمده، چون چربی اشباع (پالمیتیک/استئاریک و پریل) ریسک MFD را بالا نمی‌برد.',
+      factors: [
+        num('c182', 'C18:2 دریافتی (g/d)', 'g/d', 1, 'مثلاً ۴۲۰', [[340, 0], [400, 2], [500, 5], [600, 8], [680, 10]], {
+          mech: 'لینولئیک اسید سوبسترای اصلی مسیر trans-10,cis-12 CLA است. در مدل القای MFD، ۳٫۴٪ C18:2 در DM با NDF کم و نشاسته‌ی بالا MFD شدید ساخت و ۱٫۶٪ با NDF بالا بهبود داد.',
+          refs: ['Rico & Harvatine, J. Dairy Sci. 2013;96:6621–6630', 'Jenkins et al., J. Anim. Sci. 2008;86:397–412']
+        }),
+        num('tufa', 'UFA کل (g/d)', 'g/d', 1, 'مثلاً ۸۵۰', [[680, 0], [775, 2], [925, 5], [1075, 8], [1200, 10]], {
+          mech: 'مجموع اسیدهای چرب غیراشباع (C18:1, C18:2, C18:3) قابل‌دسترس در شکمبه. نمک کلسیمی UFA در شکمبه در دسترس است و باید شمرده شود؛ پریل اشباع نه.',
+          refs: ['Shingfield & Griinari, Eur. J. Lipid Sci. Technol. 2007;109:799–816', 'Glasser et al., Animal 2008;2:691–704']
+        }),
+        num('ufashare', 'سهم UFA از کل اسید چرب (%)', '%', 1, 'مثلاً ۶۰', [[40, 0], [55, 2], [65, 4], [75, 5]], {
+          mech: 'جایگزین EE کل. اگر بخش بزرگی از چربی جیره اشباع باشد (پریل پالم، چربی بای‌پس اشباع) این سهم کم می‌شود و ریسک کمتر است. اسیدهای چرب اشباع ریسک MFD را بالا نمی‌برند.',
+          refs: ['Harvatine, Mid-South Ruminant Nutrition Conf. 2012', 'Harvatine & Allen, J. Nutr. 2006;136:677–685']
+        })
+      ]
+    },
+    {
+      id: 'BH', label: 'شیفت بیوهیدروژناسیون', en: 'Biohydrogenation shift', icon: '⚗️', cls: 'color-bh', cap: 25, agg: 'max',
+      note: 'trans-C18:1 دئودنال نشانگر BH ناقص است، نه خود عامل مهارکننده؛ مهارکننده‌ی اصلی t10,c12-CLA است (انفوزیون t10-18:1 خالص چربی شیر را کم نکرد). چهار فاکتور این بخش همه از یک خروجی (مدل CNCPS یا آنالیز دئودنال) می‌آیند و چون مستقل نیستند، فقط بالاترین‌شان با سقف ۲۵ امتیاز حساب می‌شود. این اعداد در CNCPS برآورد مدلی‌اند و ایزومر t10 را جدا نمی‌کنند.',
+      factors: [
+        num('dtrans', 'Trans C18:1 دئودنال (g/d)', 'g/d', 1, 'مثلاً ۱۴۰', [[90, 0], [125, 3], [175, 7], [225, 11], [260, 15]], {
+          mech: 'خروجی BH ناقص از شکمبه (نشانگر شیفت trans-10). t10-18:1 خود مهارکننده‌ی اثبات‌شده‌ی سنتز چربی نیست؛ همراهی ثابت با MFD آن را نشانگر مفید کرده است.',
+          refs: ['Lock et al., J. Dairy Sci. 2007 (infusion of pure t10-18:1)', 'Vahmani et al., Can. J. Anim. Sci. 2025;105:1–10', 'Shingfield et al., J. Dairy Sci. 2011;94:4429–4445']
+        }),
+        num('atrans', 'Trans C18:1 جذب‌شده (g/d) — اختیاری', 'g/d', 1, 'اگر مستقل اندازه‌گیری شده', [[72, 0], [100, 2], [140, 5], [180, 8], [210, 10]], {
+          mech: 'اگر جذب‌شده با ضریب ثابت از مقدار دئودنال محاسبه شده باشد (آستانه‌ها ۰٫۸ برابر دئودنال‌اند) متغیر مستقلی نیست؛ ترکیب با سقف از شمارش مضاعف جلوگیری می‌کند.',
+          refs: ['Baumgard et al., J. Dairy Sci. 2002;85:2155–2163', 'Peterson et al., J. Dairy Sci. 2003;86:1812–1824']
+        }),
+        num('bh', 'BH Stress Index', '', 0.1, '', [[14, 0], [18, 2], [23, 5], [28, 8], [32, 10]], {
+          mech: 'نسبت trans C18:1 به C18:0 دئودنال: ناتمام‌ماندن مرحله‌ی نهایی BH (احیا به استئاریک). شاخص استنتاجی است و بدون تفکیک ایزومری، فعال‌شدن مسیر trans-10 را مستقیماً تأیید نمی‌کند.',
+          refs: ['Kalscheur et al., J. Dairy Sci. 1997;80:2104–2114', 'Griinari & Bauman, Advances in CLA Research, 1999']
+        }, { auto: true, get: c => { const t = c.n('dtrans'), s = c.n('dstearic'); return (isNaN(t) || isNaN(s) || s === 0) ? null : t / s * 100; } }),
+        num('transc18', 'Trans % از کل جریان C18', '%', 0.1, '', [[9, 0], [12, 3], [16.5, 6], [21, 9], [24, 10]], {
+          mech: 'سهم trans-C18:1 از کل C18 دئودنال (C18:0 + trans + cis C18:1 + C18:2 + C18:3). نرمال‌شده به بار کل C18؛ جیره‌ی کنترل ≈۹٪ و جیره‌های دارای چربی ≈۲۳٫۵٪.',
+          refs: ['Kalscheur et al., J. Dairy Sci. 1997;80:2104–2114']
+        }, {
+          auto: true, get: c => {
+            const t = c.n('dtrans'), s = c.n('dstearic'), ci = c.n('dcis'), l2 = c.n('dc182'), l3 = c.n('dc183');
+            if ([t, s, ci, l2, l3].some(isNaN)) return null;
+            const tot = s + t + ci + l2 + l3; return tot === 0 ? null : t / tot * 100;
+          }
+        })
+      ],
+      helpers: [
+        { id: 'dstearic', label: 'C18:0 دئودنال', unit: 'g/d' }, { id: 'dcis', label: 'cis C18:1 دئودنال', unit: 'g/d' },
+        { id: 'dc182', label: 'C18:2 دئودنال', unit: 'g/d' }, { id: 'dc183', label: 'C18:3 دئودنال', unit: 'g/d' }
+      ]
+    }
+  ],
+  required: [
+    ['نشاسته', c => c.d.effStarch !== null],
+    ['fNDF یا peNDF (همراه روش)', c => !isNaN(c.n('fndf')) || c.d.peRatio !== null],
+    ['C18:2 یا UFA کل (g/d)', c => !isNaN(c.n('c182')) || !isNaN(c.n('tufa'))]
+  ],
+  gate: g => {
+    const E = g.E, S = g.S, B = g.BH;
+    if (E == null || S == null) return null;
+    let cap = 49 + 51 * clamp((Math.min(E, S) - 0.15) / 0.2, 0, 1);
+    if (B != null) cap = Math.max(cap, 49 + 51 * clamp((B - 0.35) / 0.2, 0, 1));
+    return cap >= 100 ? null : { cap, msg: (S < E ? 'سوبسترای UFA محدودکننده است' : 'محیط شکمبه نسبتاً پایدار است') + '؛ سقف شاخص ' + Math.round(cap) + ' است.' };
+  },
+  modifiers: [
+    { id: 'mod_heat', label: 'تنش گرمایی (از پنل جیره)', fields: [], calc: c => Number(c.v.heat) === 1 ? { pct: 8 } : null },
+    chk('mod_highprod', 'تولید بالا (بیش از ۴۰ کیلوگرم در روز)', 5, { mech: 'حساسیت به MFD با سطح تولید و جریان بیشتر خوراک بالا می‌رود.', refs: ['Rico & Harvatine, J. Dairy Sci. 2013', 'Rico & Harvatine, JDS 2017 (HMTBa)'] }),
+    chk('mod_monensin', 'مونسین / جیره‌ی پروپیونات‌زا', g => (g.S != null && g.S >= 0.4) ? 5 : 0, { mech: 'جیره‌های پروپیونات‌زا می‌توانند MFD بسازند و سازوکار به سطح PUFA وابسته است؛ فقط وقتی سوبسترای UFA متوسط/بالاست اثر افزاینده اعمال می‌شود.', refs: ['Rico et al., J. Dairy Sci. 2014–2015 (monensin)', 'AlZahal et al., J. Dairy Sci. 2008'] }),
+    chk('mod_mgalk', 'آلکالایزر منیزیم‌دار (MgO / دولومیت)', -8, { mech: 'در ۲ روز نسبت t10:t11 را پایین آورد و چربی شیر را بازگرداند.', refs: ['J. Dairy Sci. 2022 (Mg-based alkalizers under MFD)'] }),
+    chk('mod_hmtba', 'HMTBa (MHA) در جیره', -8, { mech: 'ثبات BH؛ کاهش t10-18:1 و افزایش t11-18:1 و حفظ چربی شیر در جیره‌های پرخطر.', refs: ['Rico & Harvatine, J. Dairy Sci. 2017 (HMTBa)', 'Invited review: BH intermediates and rumen microbes in diet-induced MFD, J. Dairy Sci. 2020'] }),
+    { id: 'mod_buffer', label: 'بی‌کربنات (از پنل جیره)', fields: [], calc: c => { const x = c.n('bicarb'); return isNaN(x) ? null : { pct: -interp([[0, 0], [150, 4]], x) }; } }
+  ],
+  evidence: {
+    label: 'شواهد وقوع MFD', en: 'MFD Occurrence & Severity',
+    note: 'این بخش «شدت/وقوع» را می‌سازد و در امتیاز ریسک وارد نمی‌شود. MFD ظرف ≈۷–۱۰ روز بعد از تغییر جیره کامل می‌شود و بهبود پس از اصلاح ≈۱۱–۱۹ روز زمان می‌برد.',
+    factors: [
+      num('mfdev', 'افت چربی شیر نسبت به مبنا (واحد درصد)', '%pt', 0.01, '', [[0.2, 0], [0.4, 2], [0.6, 3.5], [0.9, 5], [1.2, 6]], {
+        mech: 'مبنا = چربی شیر مورد انتظار گله/نژاد و باید وارد شود. آستانه‌ی مطلق ۳٫۵ برای نژادهایی با پایه‌ی چربی بالاتر یا مراحل مختلف DIM گمراه‌کننده است. شاخص تأییدکننده است نه پیش‌بینی‌کننده.',
+        refs: ['Bauman & Griinari, Annu. Rev. Nutr. 2003;23:203–227', 'Piperova et al., J. Nutr. 2000;130:2568–2574']
+      }, { auto: true, get: c => { const cur = c.n('mf'); if (isNaN(cur)) return null; let b = c.n('mfbase'); return isNaN(b) ? null : b - cur; } }),
+      num('fpr', 'نسبت چربی به پروتئین (F:P)', '', 0.01, 'مثلاً ۱٫۱', [[0.9, 4], [1.0, 3], [1.1, 2], [1.2, 1], [1.3, 0]], {
+        mech: 'F:P کم نشانه‌ی MFD است چون پروتئین نسبتاً پایدار می‌ماند. به DIM وابسته است.',
+        refs: ['Enemark, Vet. J. 2008;176:10–20']
+      }, { weak: true })
+    ],
+    helpers: [
+      { id: 'mf', label: 'چربی شیر فعلی', unit: '%' }, { id: 'mfbase', label: 'مبنای چربی گله/نژاد', unit: '%' },
+      { id: 'days', label: 'روز از آخرین تغییر جیره', unit: 'روز' }
+    ]
+  },
+  concord: (r, ctx) => {
+    const out = [], ev = r.ev ? r.ev.level : null, days = ctx.n('days');
+    const noEv = ev === null;
+    if (r.possible && noEv) out.push('شواهد وقوع (چربی شیر یا F:P) وارد نشده؛ امتیاز فقط بر پایه‌ی جیره است.');
+    if (r.tier >= 2 && ev === 0) out.push(!isNaN(days) && days < 7 ? 'ریسک جیره بالاست ولی تغییر جیره کمتر از ۷ روز پیش بوده؛ افت چربی هنوز کامل نشده است. چربی شیر را روزانه پایش کن.' : 'ریسک جیره بالاست ولی افت چربی دیده نمی‌شود. ورودی‌ها (به‌ویژه خروجی‌های مدل‌شده) را بازبینی کن؛ ممکن است مدل ریسک را بیش‌برآورد کرده باشد.');
+    if (r.tier === 0 && ev !== null && ev >= 2) out.push('افت چربی با ریسک BH پایین ناسازگار است. علل دیگر را بررسی کن (pH/SARA، تنش گرمایی، مدیریت خوراک‌دهی) یا ورودی‌ها را بازبینی کن.');
+    if (r.tier >= 2 && ev !== null && ev >= 2) out.push('ریسک جیره و شواهد وقوع هر دو بالاست. اصلاح جیره را شروع کن؛ بازگشت چربی شیر معمولاً ۱۱–۱۹ روز زمان می‌برد.');
+    return out;
+  },
+  interp: [
+    ['۰–۲۴', 'badge-green', '✅ کم‌ریسک', 'جیره در محدوده مناسب — پایش معمول'],
+    ['۲۵–۴۹', 'badge-yellow', '⚠️ متوسط', 'هشدار اولیه — پایش منظم'],
+    ['۵۰–۷۴', 'badge-orange', '🔶 پرریسک', 'احتمال MFD بالا — بازنگری جیره'],
+    ['۷۵–۱۰۰', 'badge-red', '🔴 بحرانی', 'MFD قریب‌الوقوع — اقدام فوری']
+  ]
+};
+
+const SARA = {
+  id: 'sara', title: 'SARA', fa: 'چک‌لیست ریسک SARA',
+  tiers: [25, 50, 75],
+  groups: [
+    {
+      id: 'CH', label: 'بار تخمیری', en: 'Fermentable Carbohydrate Load', icon: '🍞', cls: 'color-carb', cap: 25, agg: 'composite',
+      note: 'نشاسته و NFC همبسته‌اند؛ امتیاز گروه ترکیبی است. زیر ≈۲۰٪ نشاسته، نوع دانه اثر معنی‌داری بر pH نداشت.',
+      factors: [
+        effStarchF('s_starch', 'نشاسته مؤثر (از پنل جیره)', [[21, 0], [25, 3], [27, 6.5], [30, 11], [33, 14]], {
+          mech: 'نشاسته‌ی تخمیرپذیر مهم‌ترین بار اسیدی است و با DMI و peNDF برهم‌کنش دارد. زمان pH<5.8 با نشاسته افزایش می‌یابد؛ سرعت تخمیر منبع (جو/ذرت رطوبت‌بالا در برابر ذرت خشک) اثر را تغییر می‌دهد.',
+          refs: ['Zebeli et al., J. Dairy Sci. 2008;91:2046–2066', 'Khorrami et al., J. Dairy Sci. 2021;104:7490–7505']
+        }),
+        Object.assign(num('s_nfc', 'NFC (از پنل جیره)', '%DM', 0.1, '', [[33, 0], [37, 2], [40, 5], [43, 8.5], [46, 11]], {
+          mech: 'NFC شامل نشاسته + قندها + پکتین است و قندها سریع‌تر تخمیر می‌شوند. بالای ≈۴۲٪ ریسک بالا.',
+          refs: ['Beauchemin & Yang, J. Dairy Sci. 2005;88:1228–1240', 'NRC 2001 (Dairy)']
+        }), { shared: true, get: c => { const x = c.n('nfc'); return isNaN(x) ? null : x; } })
+      ]
+    },
+    {
+      id: 'PH', label: 'کفایت فیزیکی فیبر', en: 'Physical Fibre Adequacy', icon: '🌿', cls: 'color-phys', cap: 35, agg: 'composite',
+      note: 'peNDF به‌تنهایی سنجیده نمی‌شود؛ «شکاف کفایت» = peNDF>8 موجود منهای peNDF توصیه‌شده برای همان نشاسته. مبنا ۱۸٪ در نشاسته ۲۷٪ با شیب ۰٫۲۱ واحد به ازای هر واحد نشاسته (شیب از ضرایب ناقصِ یک متاآنالیز؛ موقتی).',
+      factors: [
+        num('s_gap', 'کفایت peNDF، درصد از نیاز', '%', 1, '', [[61, 30], [78, 22], [89, 12], [100, 3], [108, 0]], {
+          mech: 'نیاز به peNDF با افزایش نشاسته بالا می‌رود. مرجع هر روش جداگانه است (موقتی).',
+          refs: ['Mertens, J. Dairy Sci. 1997;80:1463–1481', 'Zebeli et al., J. Dairy Sci. 2012;95:1041–1056']
+        }, { auto: true, get: c => c.d.peAdq }),
+        Object.assign(num('s_fndf', 'fNDF (از پنل جیره)', '%DM', 0.1, '', [[14, 10], [16, 8], [18, 5], [20, 2], [22, 0]], {
+          mech: 'NRC حداقل ۱۹–۲۱٪ NDF از علوفه توصیه می‌کند؛ علوفه‌ی درشت‌تر جویدن بیشتری برمی‌انگیزد.',
+          refs: ['NRC 2001; Beauchemin & Yang, J. Dairy Sci. 2005;88:1228–1240']
+        }), { shared: true, get: c => { const x = c.n('fndf'); return isNaN(x) ? null : x; } })
+      ]
+    },
+    {
+      id: 'MG', label: 'مصرف و مدیریت خوراک‌دهی', en: 'Intake & Feeding Management', icon: '🥣', cls: 'color-buffer', cap: 10, agg: 'sum',
+      factors: [
+        cat('tmr', 'کیفیت مخلوط TMR / sorting', [['یکنواخت', 0], ['متوسط', 2], ['جداشده (sorting)', 5]], {
+          mech: 'اختلاط ناهمگن یا over-mixing → توزیع نامناسب peNDF → sorting → مصرف ناهمگن کربوهیدرات → SARA متناوب. تنوع بین گاوها در sorting، eating rate و بزاق از علل تفاوت pH است.',
+          refs: ['DeVries et al., J. Dairy Sci. 2008;91:3977–3988', 'Mertens, J. Dairy Sci. 1997;80:1463–1481']
+        }),
+        cat('dmivar', 'نوسان مصرف خوراک (DMI variability)', [['پایدار', 0], ['متوسط', 2], ['زیاد (دفعات کم/انتظار/تنش)', 5]], {
+          mech: 'مصرف ناگهانی و پرحجم کنسانتره بعد از گرسنگی باعث افت شدید pH می‌شود و در مرور SARA به‌عنوان عامل مدیریتی اصلی آمده است.',
+          refs: ['Subacute ruminal acidosis in cattle: a critical review, Vet. Res. Commun. 2025;49:273']
+        })
+      ]
+    }
+  ],
+  modifiers: [
+    {
+      id: 'mod_dmi', label: 'سطح DMI', fields: [],
+      tip: { mech: 'DMI بالاتر در مدل‌های متاآنالیز با زمان بیشتر pH<5.8 همراه است. اثر کوچک (۰٫۵٪ به ازای هر kg بیش از ۲۴، بین −۳٪ و +۴٪).', refs: ['Zebeli et al., J. Dairy Sci. 2008;91:2046–2066'] },
+      calc: ctx => { const d = ctx.n('dmi'); return isNaN(d) ? null : { pct: clamp((d - 24) * 0.5, -3, 4), note: 'از پنل جیره' }; }
+    },
+    {
+      id: 'mod_bic', label: 'بی‌کربنات (از پنل جیره)', fields: [],
+      calc: ctx => { const x = ctx.n('bicarb'); if (isNaN(x)) return null; return isNaN(ctx.n('dcad')) ? { pct: -interp([[0, 0], [100, 4], [200, 8]], x) } : { pct: 0, note: 'سدیم بی‌کربنات در DCAD لحاظ شده و دوباره حساب نمی‌شود.' }; }
+    },
+    { id: 'mod_sheat', label: 'تنش گرمایی (از پنل جیره)', fields: [], calc: c => Number(c.v.heat) === 1 ? { pct: 8 } : null },
+    {
+      id: 'mod_dcad', label: 'DCAD', fields: [{ id: 'dcad', kind: 'num', label: 'DCAD', unit: 'mEq/kg DM', step: 5, ph: 'مثلاً ۲۵۰' }],
+      tip: { mech: 'DCAD = (Na+K) − (Cl+S). مقدار بالاتر محیط قلیایی‌تر ایجاد می‌کند؛ عامل کاهنده/افزاینده‌ی اصلاحی است.', refs: ['Eastridge, J. Dairy Sci. 2006;89:1323–1346'] },
+      calc: ctx => { const x = ctx.n('dcad'); return isNaN(x) ? null : { pct: interp([[0, 4], [100, 2], [200, -1], [300, -4]], x) }; }
+    }
+  ],
+  evidence: {
+    label: 'شواهد اندازه‌گیری‌شده SARA', en: 'Measured Evidence (group-level)',
+    note: 'تشخیص SARA گروهی است نه تک‌گاو: پروتکل رایج حداقل ۳ از ۱۲ گاو با pH ≤ ۵٫۵ را مثبت می‌داند. pH تنها ارزش تشخیصی محدود دارد و F:P و چربی شیر شاخص ضعیفی‌اند.',
+    factors: [
+      num('t58', 'زمان pH < 5.8 در روز (logger/bolus)', 'h/d', 0.1, 'مثلاً ۵', [[2, 0], [4, 3], [6, 6], [8, 8], [10.5, 10]], {
+        mech: 'تعاریف متفاوت‌اند: زیر ۵٫۸ حداقل ۴ ساعت (کلینیک‌های اروپا) یا زیر ۵٫۶ حداقل ۳ ساعت. پیشنهاد مرور‌ها ترکیب آستانه با مدت یا سطح زیر منحنی است.',
+        refs: ['Vet. Res. Commun. 2025;49:273', 'SARA in high-producing dairy cows: integrated framework (2026)']
+      }),
+      num('p55', 'درصد گاوهای نمونه با pH < 5.5', '%', 1, 'مثلاً ۲۵', [[10, 0], [25, 5], [33, 8], [50, 10]], {
+        mech: 'بیش از ≈۲۵٪ نمونه‌ها با pH<5.5 یعنی گروه پرخطر؛ برخی پروتکل‌ها ≥۳۳٪ را SARA گله می‌دانند.',
+        refs: ['Merck Veterinary Manual: SARA', 'Integrated diet–microbiota–epithelium framework (2026)']
+      }),
+      num('fprs', 'F:P (شاهد ضعیف)', '', 0.01, 'مثلاً ۱٫۱', [[1.0, 2], [1.2, 1], [1.4, 0]], {
+        mech: 'نسبت چربی به پروتئین در متاآنالیز فقط حدود ۳۲٪ از واریانس زمان pH<5.8 را توضیح داد؛ وزن آن عمداً پایین است.',
+        refs: ['The milk fat-to-protein ratio as indicator for ruminal pH: a meta-analysis, Dairy 2020;1(3):17']
+      }, { weak: true })
+    ]
+  },
+  required: [
+    ['نشاسته', c => c.d.effStarch !== null],
+    ['peNDF (همراه روش) یا fNDF', c => c.d.peAdq !== null || !isNaN(c.n('fndf'))]
+  ],
+  concord: (r) => {
+    const out = [], ev = r.ev ? r.ev.level : null;
+    if (r.possible && ev === null) out.push('هیچ شاهد اندازه‌گیری‌شده‌ای وارد نشده؛ این امتیاز فقط «ریسک جیره» است. تأیید SARA نیازمند pH گروهی (logger/bolus/روش‌های مشابه) است.');
+    if (r.tier >= 2 && ev === 0) out.push('ریسک جیره بالا ولی pH اندازه‌گیری‌شده سالم است. گاوها در تحمل بار اسیدی متفاوت‌اند؛ نمونه‌ی گروه پرخطر (تازه‌زا و اوایل شیردهی) را بررسی کن.');
+    if (r.tier <= 1 && ev !== null && ev >= 2) out.push('pH پایین با ریسک جیره‌ی پایین ناسازگار است. تغییرپذیری مصرف، sorting و اندازه ذرات را بررسی کن.');
+    if (r.tier >= 2 && ev !== null && ev >= 2) out.push('ریسک جیره و شواهد هر دو بالاست؛ اصلاح کفایت peNDF یا کاهش بار نشاسته را در اولویت بگذار.');
+    return out;
+  },
+  interp: [
+    ['۰–۲۴', 'badge-green', '✅ کم‌ریسک', 'جیره در محدوده‌ی ایمن — پایش معمول'],
+    ['۲۵–۴۹', 'badge-yellow', '⚠️ متوسط', 'هشدار — کفایت فیزیکی یا بار تخمیری مرزی؛ pH گروهی را بسنج'],
+    ['۵۰–۷۴', 'badge-orange', '🔶 پرریسک', 'بازنگری peNDF/نشاسته و ارزیابی pH گروهی'],
+    ['۷۵–۱۰۰', 'badge-red', '🔴 بحرانی', 'اقدام فوری در جیره و تأیید pH']
+  ]
+};
+
+const KET = {
+  id: 'ket', title: 'کتوز', fa: 'چک‌لیست ریسک کتوز دوره‌ی انتقال',
+  tiers: [25, 50, 75],
+  groups: [
+    {
+      helpersTitle: 'جیره‌ی close-up',
+      helpers: [{ id: 'nel', label: 'NEL جیره', unit: 'Mcal/kg DM' }, { id: 'cudmi', label: 'DMI پیش از زایمان', unit: 'kg/d' }, { id: 'cureq', label: 'نیاز NEL (اختیاری، پیش‌فرض ۱۵)', unit: 'Mcal/d' }],
+      id: 'EN', label: 'انرژی و خوراک (close-up)', en: 'Energy & Intake — Close-up Diet', icon: '⚡', cls: 'color-energy', cap: 35, agg: 'sum',
+      note: 'این ورودی‌ها مربوط به جیره‌ی close-up (حدود ۳ هفته‌ی قبل از زایمان) هستند و از پنل جیره‌ی شیردهی جدا‌اند.',
+      factors: [
+        num('esup', 'تأمین انرژی پیش از زایمان، درصد نیاز', '%', 1, '', [[60, 10], [75, 4], [85, 0], [110, 0], [125, 7], [150, 14]], {
+          mech: 'NEL × DMI تقسیم بر نیاز روزانه. خوراندن مازاد انرژی پیش از زایمان خطر را بالا می‌برد؛ جیره‌ی کنترل‌شده‌انرژی نزدیک ۱۰۰٪ نیاز امتیاز صفر می‌گیرد. اگر نیاز وارد نشود ۱۵ مگاکالری فرض می‌شود (موقتی). آستانه‌ها موقتی‌اند.',
+          refs: ['Dann et al., J. Dairy Sci. 2006;89:3563–3577', 'Janovick et al., J. Dairy Sci. 2011;94:1385–1400']
+        }, { auto: true, get: c => { const e = c.n('nel'), i = c.n('cudmi'); let q = c.n('cureq'); if (isNaN(e) || isNaN(i)) return null; if (isNaN(q)) q = 15; return e * i / q * 100; } }),
+        cat('dmidrop', 'افت مصرف خوراک پیش از زایمان (۷ روز آخر)', [['ندارد', 0], ['خفیف', 3], ['شدید', 7]], {
+          mech: 'افت خوراک در روزهای نزدیک زایمان نشانه‌ی آغاز NEBAL و لیپولیز است. وزن این فاکتور موقتی است و مرجع مستقلی برای آن در این بررسی تأیید نشد.',
+          refs: ['موقتی؛ مشاهده‌ی میدانی']
+        })
+      ]
+    },
+    {
+      id: 'LI', label: 'ذخایر چربی و لیپولیز', en: 'Fat Reserves & Lipolysis Drivers', icon: '🥩', cls: 'color-hepatic', cap: 31, agg: 'sum',
+      factors: [
+        num('bcs', 'BCS هنگام خشک‌کردن/زایمان', '', 0.05, 'مثلاً ۳٫۲۵', [[2.5, 4], [3.0, 0], [3.5, 0], [3.75, 6], [4.0, 10], [4.25, 14]], {
+          mech: 'BCS بالا → ذخایر چربی زیاد → لیپولیز شدید → NEFA و BHB بالا. هدف BCS در زایمان ≈۳٫۰–۳٫۵.',
+          refs: ['Grummer et al. 2004', 'Critical analysis of protocols for ketosis, Vet. Sci. 2025;12:1019', 'Melendez et al. 2024']
+        }),
+        num('dry', 'طول دوره‌ی خشک (روز)', 'روز', 1, 'مثلاً ۵۵', [[35, 7], [40, 5], [45, 0], [60, 0], [70, 2.5], [80, 7]], {
+          mech: 'دوره‌ی خشک طولانی (>۷۰ روز) با تجمع چربی بیش از حد همراه است؛ بهینه ≈۴۵–۶۰ روز.',
+          refs: ['Grummer 1995; Drackley 1999', 'Dann et al., J. Dairy Sci. 2006;89:4567–4577']
+        }),
+        cat('parity', 'تعداد زایش', [['اول', 0], ['دوم', 2], ['سوم و بیشتر', 5]], {
+          mech: 'گاوهای چندزا پرخطرترند. وزن موقتی است و مرجع مستقل آن در این بررسی تأیید نشد.',
+          refs: ['موقتی؛ نیاز به تأیید مرجع']
+        }),
+        cat('disease', 'بیماری‌های همزمان در گله (هیپوکلسمی، متریت، RP، لنگش)', [['کم', 0], ['متوسط', 2], ['زیاد', 5]], {
+          mech: 'کتوز اغلب همراه با لنگش، DA، متریت، ورم پستان، جفت‌ماندگی و هیپوکلسمی دیده می‌شود.',
+          refs: ['Propylene glycol alleviates oxidative stress in ketotic cows (PMC11428896)']
+        })
+      ]
+    }
+  ],
+  modifiers: [
+    {
+      id: 'mod_prec', label: 'پیش‌ساز گلوکوژنیک (نوع، شکل، دوز و پوشش زمانی)',
+      fields: [
+        { id: 'ptype', kind: 'select', label: 'نوع و شکل مصرف', options: [['ندارد', 0], ['پروپیلن گلایکول (drench)', 1], ['گلیسرول (drench)', 2], ['گلیسرول در جیره/top-dress', 3], ['پروپیونات (Ca/Na)', 4], ['ترکیبی (PG + گلیسرول ...)', 5]] },
+        { id: 'pdose', kind: 'num', label: 'دوز (فقط PG و گلیسرول)', unit: 'mL/d', step: 10, ph: 'PG ≥ ۳۰۰ ، گلیسرول ≥ ۵۰۰' },
+        { id: 'ppre', kind: 'num', label: 'روز پیش از زایمان', unit: 'روز', step: 1, ph: 'مثلاً ۷' },
+        { id: 'ppost', kind: 'num', label: 'روز پس از زایمان', unit: 'روز', step: 1, ph: 'مثلاً ۱۴' }
+      ],
+      tip: {
+        mech: 'اثر به شکل مصرف و پوشش زمانی وابسته است. گلیسرول در جیره BHB را در ۷–۲۱ روز بعد از زایمان بالا برد و باید drench شود؛ PG طولانی‌تر بهتر از کوتاه‌مدت بود؛ ۳۰۰ mL PG ≈ ۵۰۰ mL گلیسرول. مصرف طولانی PG ممکن است اشتها را کم کند. پوشش کامل ≈ ۷ روز پیش از زایمان تا ۱۴ روز بعد (پروتکل‌های مرور). ضرایب: PG −۱۵٪، گلیسرول drench −۱۰٪، پروپیونات −۸٪ (موقتی)، ترکیبی −۱۲٪؛ ضربدر دوز نسبی و پوشش.',
+        refs: ['DeFrain et al., J. Dairy Sci. 2004;87:4195–4206', 'J. Anim. Feed Sci. 2014;23:285–292', 'Efficacy of different drenching regimens (PMC7341492)', 'Critical analysis of protocols for ketosis, Vet. Sci. 2025;12:1019']
+      },
+      calc: ctx => {
+        const t = ctx.v.ptype === undefined || ctx.v.ptype === '' ? 0 : Number(ctx.v.ptype);
+        if (!t) return null;
+        const base = [0, -15, -10, 0, -8, -12][t];
+        const dose = ctx.n('pdose'), pre = ctx.n('ppre'), post = ctx.n('ppost');
+        let doseF = 1;
+        if (t === 1) doseF = isNaN(dose) ? 1 : Math.min(1, dose / 300);
+        if (t === 2) doseF = isNaN(dose) ? 1 : Math.min(1, dose / 500);
+        const cov = Math.min(1, (Math.min(isNaN(pre) ? 0 : pre, 7) + Math.min(isNaN(post) ? 0 : post, 14)) / 21);
+        const pct = base * doseF * cov;
+        const note = t === 3 ? 'گلیسرول در جیره اثر محافظتی نشان نداد و می‌تواند BHB را بالا ببرد؛ اثر ۰.' : (cov < 1 ? 'پوشش زمانی کامل نیست (≈۷ روز قبل تا ۱۴ روز بعد).' : '');
+        return { pct, note: (t >= 4 ? 'دوز این نوع در محاسبه لحاظ نمی‌شود. ' : '') + note };
+      }
+    },
+    chk('mod_mon', 'مونسین کپسول آهسته‌رهش (CRC) در صورت مجوز', -8, { mech: 'در پروتکل‌های پیشگیری پیش از زایمان به‌کار می‌رود. ضریب موقتی.', refs: ['Critical analysis of protocols for ketosis, Vet. Sci. 2025;12:1019'] })
+  ],
+  evidence: {
+    label: 'شواهد اندازه‌گیری‌شده کتوز', en: 'Measured Evidence (BHB / NEFA)',
+    note: 'آستانه‌ی BHB ≥۱٫۲ mmol/L رایج‌ترین است ولی ۱٫۰ تا ۱٫۴ هم به‌کار می‌رود؛ ریسک پیوسته است. وزن‌ها و آستانه‌ی شیوع موقتی‌اند.',
+    factors: [
+      num('bhb', 'BHB خون (میانگین گاوهای نمونه‌گیری‌شده)', 'mmol/L', 0.1, 'مثلاً ۱٫۱', [[0.8, 0], [1.0, 2.5], [1.2, 5], [1.6, 7], [2.4, 9], [3.0, 10]], {
+        mech: 'BHB ≥ ۱٫۲ کتوز تحت‌بالینی و ≥ ۳٫۰ کلینیکی. ریسک DA در BHB برابر ۲٫۴ حدود ۳٫۱ برابر ۱٫۲ بود.',
+        refs: ['McArt et al., J. Dairy Sci. 2012', 'Oetzel, Vet. Clin. Food Anim. 2004;20:651']
+      }),
+      num('prev', 'درصد گاوهای تازه‌زا با BHB ≥ 1.2', '%', 1, 'مثلاً ۲۰', [[10, 0], [24, 4], [35, 8], [45, 10]], {
+        mech: 'میانگین شیوع در یک پروژه‌ی چندکشوری ≈۲۴٪ گزارش شده (منبع ثانویه)؛ آستانه‌ها موقتی‌اند و باید با داده‌ی خودت کالیبره شوند.',
+        refs: ['موقتی؛ منبع ثانویه (۸۹۰۲ گاو، ۵۴۱ گله، ۱۲ کشور)']
+      }),
+      num('nefap', 'NEFA پیش از زایمان', 'mmol/L', 0.01, 'مثلاً ۰٫۳۵', [[0.2, 0], [0.3, 3], [0.4, 6], [0.6, 10]], {
+        mech: 'NEFA پیش از زایمان بالای ≈۰٫۳–۰٫۴ پیش‌بین کتوز و DA است.',
+        refs: ['Ospina et al., 2010; LeBlanc, 2010', 'Vet. Sci. 2025;12:1019']
+      }),
+      num('nefaq', 'NEFA پس از زایمان', 'mmol/L', 0.01, 'مثلاً ۰٫۶', [[0.4, 0], [0.7, 5], [1.0, 9]], {
+        mech: 'NEFA پس از زایمان ≥ ۰٫۷ هشدار است.',
+        refs: ['Transition cow monitoring tables (secondary source)']
+      })
+    ]
+  },
+  extra: (r) => {
+    const U = r.gn.EN, L = r.gn.LI;
+    if (U == null || L == null) return null;
+    if (L > U + 0.15) return 'مکانیسم غالب: لیپولیز/چاقی (شبیه نوع II). یک مرور پاسخ PG را در این نوع ضعیف‌تر گزارش کرده؛ کنترل BCS و طول دوره‌ی خشک اولویت دارد.';
+    if (U > L + 0.15) return 'مکانیسم غالب: کم‌انرژی/کم‌خوراکی (شبیه نوع I). اصلاح تراکم انرژی و مصرف پیش از زایمان و پیش‌ساز گلوکوژنیک اولویت دارد.';
+    return 'مکانیسم مختلط: هر دو محور انرژی و لیپولیز سهم دارند.';
+  },
+  required: [
+    ['NEL و DMI پیش از زایمان', c => !isNaN(c.n('nel')) && !isNaN(c.n('cudmi'))],
+    ['BCS', c => !isNaN(c.n('bcs'))]
+  ],
+  concord: (r) => {
+    const out = [], ev = r.ev ? r.ev.level : null;
+    if (r.possible && ev === null) out.push('BHB/NEFA اندازه‌گیری‌شده وارد نشده؛ امتیاز فقط ریسک جیره/مدیریت است.');
+    if (r.tier >= 2 && ev === 0) out.push('ریسک بالا ولی BHB/NEFA سالم است؛ نمونه‌گیری در پنجره‌ی ۳–۱۴ روز اول و در گاوهای پرخطر (چندزا/پرچرب) را بررسی کن.');
+    if (r.tier <= 1 && ev !== null && ev >= 2) out.push('شاهد کتوز با ریسک جیره پایین ناسازگار است؛ بیماری‌های همزمان، افت مصرف و BCS را بررسی کن.');
+    if (r.tier >= 2 && ev !== null && ev >= 2) out.push('ریسک و شواهد هر دو بالاست؛ برنامه‌ی پیشگیری را فعال کن و BHB را مرتب پایش کن.');
+    return out;
+  },
+  interp: [
+    ['۰–۲۴', 'badge-green', '✅ کم‌ریسک', 'پایش معمول BHB در ۳–۱۴ روز اول شیردهی'],
+    ['۲۵–۴۹', 'badge-yellow', '⚠️ متوسط', 'پایش منظم BHB/NEFA'],
+    ['۵۰–۷۴', 'badge-orange', '🔶 پرریسک', 'اصلاح انرژی/BCS و برنامه‌ی پیش‌ساز'],
+    ['۷۵–۱۰۰', 'badge-red', '🔴 بحرانی', 'برنامه‌ی کامل پیشگیری و پایش']
+  ],
+  library: [
+    ['کولین محافظت‌شده', 'متاآنالیز: افزایش DMI و شیر؛ بدون اثر معنی‌دار بر کتوز، DA و تری‌گلیسرید کبدی. در امتیاز ریسک نیست.', 'Arshad et al., J. Dairy Sci. 2020;103:282–300'],
+    ['نیاسین', 'متاآنالیز ۲۰۲۵: در دوره‌ی انتقال بهبود عملکرد نداشت؛ در یک RCT مزرعه‌ای BHB گروه RPN بالاتر بود. در امتیاز ریسک نیست.', 'Arshad et al., J. Dairy Sci. 2025;108:3627–3644; Krogstad et al., 2025'],
+    ['پروپیلن گلایکول (drench)', 'انتخاب اول برای پیشگیری/درمان؛ رژیم طولانی‌تر بهتر از کوتاه‌مدت؛ مصرف طولانی ممکن است اشتها را کم کند.', 'Vet. Sci. 2025;12:1019; PMC7341492'],
+    ['گلیسرول', 'به‌صورت drench مؤثر؛ در جیره می‌تواند BHB را بالا ببرد.', 'DeFrain et al., J. Dairy Sci. 2004;87:4195–4206'],
+    ['مونسین CRC', 'در پروتکل‌های پیشگیری پیش از زایمان (در صورت مجوز).', 'Vet. Sci. 2025;12:1019']
+  ]
+};
+
+const TOOLS = [MFD, SARA, KET];
+
+
+/* ════════════════════════════════════════════════════════════════
+   UI — rendering + events (uses engine above)
+   ════════════════════════════════════════════════════════════════ */
+const STORE_KEY = 'dairy_risk_suite_v3';
+const EXPERT = new Set(['nfc','dmi','ferm','tufa','ufashare','s_nfc','fprs','fpr','disease','nefap','nefaq','dcad']);
+const xc = id => EXPERT.has(id) ? ' expert' : '';
+const S = { raw: {}, herd: {}, tab: 'mfd', quick: false };
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r1 = x => String(Math.round(x * 10) / 10);
+const fmtVal = x => String(Number(x.toFixed(Math.abs(x) >= 100 ? 0 : 2)));
+const setText = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+const TABS = [['mfd', '🥛 Milk Fat Depression', 'MFD Risk Assessment'], ['sara', '⚗️ SARA', 'Sub-Acute Ruminal Acidosis'], ['ket', '⚡ کتوز', 'Ketosis — Transition Period']];
+const ratioClass = r => r <= 0 ? 'score-0' : r <= 0.25 ? 'score-low' : r <= 0.5 ? 'score-mid' : r <= 0.75 ? 'score-high' : 'score-crit';
+
+function tipHTML(t) {
+  if (!t) return '';
+  const refs = (t.refs || []).map(esc).join('<br>');
+  return `<span class="tip-wrap"><button type="button" class="tip-icon" aria-expanded="false" aria-label="توضیح و منابع">ⓘ</button>` +
+    `<span class="tip-box" role="note"><span class="tip-mech">${esc(t.mech || '')}</span><span class="tip-refs"><strong>منابع:</strong>${refs}</span></span></span>`;
+}
+function chipsFor(f) {
+  if (f.kind === 'cat') return f.options.map((o, i) => ({ label: o.label, score: o.score, val: i }));
+  const k = f.knots;
+  return k.map(([x, s], i) => ({ label: (i === 0 ? '≤' : i === k.length - 1 ? '≥' : '') + x, score: s, val: x }));
+}
+function factorHTML(f) {
+  const max = fmax(f);
+  let body = '';
+  if (f.kind === 'cat') {
+    body = `<div class="ranges cat-btns" role="group" aria-label="${esc(f.label)}">` + chipsFor(f).map(c =>
+      `<button type="button" class="range-btn ${ratioClass(c.score / max)}" data-key="${f.id}" data-val="${c.val}" data-kind="cat"><span class="range-label">${esc(c.label)}</span><span class="range-score">${c.score}</span></button>`).join('') + '</div>';
+  } else if (f.shared || f.auto) {
+    body = `<div class="readout"><span class="ro-label">${f.shared ? 'از پنل جیره' : 'محاسبه‌ی خودکار'}:</span><span class="bh-val" id="v_${f.id}">—</span>${f.auto ? '<span class="auto-badge">◆ خودکار</span>' : ''}</div>`;
+  } else {
+    body = `<div class="input-row"><input class="factor-input" type="text" inputmode="decimal" autocomplete="off" data-key="${f.id}" id="i_${f.id}" placeholder="${esc(f.ph || '')}" aria-label="${esc(f.label)}"><span class="input-unit">${esc(f.unit || '')}</span></div>` +
+      '<div class="ranges">' + chipsFor(f).map(c =>
+        `<button type="button" class="range-btn ${ratioClass(c.score / max)}" data-key="${f.id}" data-val="${c.val}" data-kind="num"><span class="range-label">${esc(c.label)}</span><span class="range-score">${r1(c.score)}</span></button>`).join('') + '</div>';
+  }
+  return `<div class="factor${xc(f.id)}" id="fa_${f.id}"><div class="factor-header"><div class="factor-name">${esc(f.label)} ${tipHTML(f.tip)}</div>` +
+    `<div class="factor-score-display">امتیاز: <span id="fs_${f.id}">—</span> / ${r1(max)}</div></div>${body}</div>`;
+}
+function helpersHTML(title, hs) {
+  return `<div class="bh-box"><div class="bh-formula">${esc(title)}</div>` + hs.map(h =>
+    `<div class="bh-row"><label for="i_${h.id}">${esc(h.label)}:</label><input class="factor-input" type="text" inputmode="decimal" autocomplete="off" data-key="${h.id}" id="i_${h.id}" style="width:84px"><span class="input-unit">${esc(h.unit)}</span></div>`).join('') + '</div>';
+}
+function groupHTML(g) {
+  const note = g.note ? `<div class="sev-note">${esc(g.note)}</div>` : '';
+  const help = g.helpers ? helpersHTML(g.helpersTitle || 'جریان دئودنال C18 — برای محاسبه‌ی خودکار BH Index و Trans%', g.helpers) : '';
+  return `<div class="section-card${g.id === 'BH' ? ' expert' : ''}"><div class="section-header"><div class="section-header-left"><div class="section-icon ${g.cls}">${g.icon}</div>` +
+    `<div><div class="section-title">${esc(g.label)}</div><div class="section-subtitle">${esc(g.en)}</div></div></div>` +
+    `<div class="section-max">سهم: <span id="g_${g.id}">0</span> / <span>${g.cap}</span></div></div>` +
+    `<div class="section-body">${note}${help}${g.factors.map(factorHTML).join('')}</div></div>`;
+}
+function modHTML(m) {
+  if (!m.fields.length) return `<div class="mod-item"><div class="mod-head"><span class="factor-name">${esc(m.label)}</span><span class="mod-pct" id="mp_${m.id}"></span></div><div class="mod-note" id="mn_${m.id}"></div></div>`;
+  if (m.fields.length === 1 && m.fields[0].kind === 'check') {
+    const fd = m.fields[0];
+    return `<div class="mod-item"><div class="mod-head"><label class="mod-check"><input type="checkbox" data-key="${fd.id}" data-kind="check"><span>${esc(m.label)}</span></label>${tipHTML(m.tip)}<span class="mod-pct" id="mp_${m.id}"></span></div><div class="mod-note" id="mn_${m.id}"></div></div>`;
+  }
+  const fields = m.fields.map(fd => {
+    if (fd.kind === 'select') return `<label class="mod-field"><span>${esc(fd.label)}</span><select data-key="${fd.id}" data-kind="select">${fd.options.map(([l, v]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>`;
+    return `<label class="mod-field"><span>${esc(fd.label)}</span><span class="mod-inp"><input class="factor-input" type="text" inputmode="decimal" autocomplete="off" data-key="${fd.id}" id="i_${fd.id}" placeholder="${esc(fd.ph || '')}"><span class="input-unit">${esc(fd.unit || '')}</span></span></label>`;
+  }).join('');
+  return `<div class="mod-item"><div class="mod-head"><span class="factor-name">${esc(m.label)} ${tipHTML(m.tip)}</span><span class="mod-pct" id="mp_${m.id}"></span></div>${fields}<div class="mod-note" id="mn_${m.id}"></div></div>`;
+}
+function toolHTML(t) {
+  const id = t.id;
+  const mods = t.modifiers && t.modifiers.length ? `<div class="section-card expert"><div class="section-header"><div class="section-header-left"><div class="section-icon color-gluco">🎚️</div><div><div class="section-title">${t.id === 'ket' ? 'مداخلات و اصلاح‌کننده‌ها' : 'اصلاح‌کننده‌ها (ضریب، نه امتیاز)'}</div><div class="section-subtitle">Modifiers — percent adjustment</div></div></div></div><div class="section-body"><div class="sev-note">ضرایب این بخش موقتی‌اند و نیاز به کالیبراسیون با داده‌ی مزرعه‌ای دارند. مجموع اصلاح‌ها حداکثر ±۳۰٪ است.</div>${t.modifiers.map(modHTML).join('')}</div></div>` : '';
+  const ev = t.evidence ? `<div class="section-card"><div class="section-header"><div class="section-header-left"><div class="section-icon color-mfd">🔬</div><div><div class="section-title">${esc(t.evidence.label)}</div><div class="section-subtitle">${esc(t.evidence.en)}</div></div></div><div class="section-max">شاهد: <span id="${id}_evlevel">—</span></div></div><div class="section-body"><div class="sev-note">${esc(t.evidence.note)}</div>${t.evidence.factors.map(factorHTML).join('')}${t.evidence.helpers ? helpersHTML('ورودی‌های کمکی', t.evidence.helpers) : ''}</div></div>` : '';
+  const lib = t.library ? `<div class="interp-table"><div class="interp-header"><span>📚</span><h3>خلاصه‌ی شواهد مداخلات (خارج از امتیاز ریسک)</h3></div><div class="interp-rows">${t.library.map(([a, b, c]) => `<div class="lib-row"><b>${esc(a)}</b><span>${esc(b)}</span><small>${esc(c)}</small></div>`).join('')}</div></div>` : '';
+  return `<div class="tool-header"><div class="header-badge">ارزیابی تغذیه‌ای</div><h2>${esc(t.fa)}</h2><p>مقدار را وارد کنید یا روی گزینه‌ی سریع بزنید؛ امتیازها پیوسته‌اند</p></div>` +
+    `<div class="score-bar"><div class="score-top"><div class="score-cols">` +
+    `<div class="score-col-item"><div class="score-big accent" id="${id}_index">0</div><div><div class="score-denom">/ 100</div><div class="score-sublabel">شاخص ریسک (بر پایه‌ی داده‌ی واردشده)</div></div></div>` +
+    `<div class="score-col-item"><div class="score-big purple" id="${id}_ev">—</div><div><div class="score-denom">/ 10</div><div class="score-sublabel">شواهد اندازه‌گیری‌شده</div></div></div></div>` +
+    `<div class="score-status" id="${id}_status"><div class="status-icon">✅</div><div class="status-text">کم‌ریسک</div></div></div>` +
+    `<div class="meter-track"><div class="meter-fill" id="${id}_meter"></div></div><div class="meter-labels"><span>کم</span><span>متوسط</span><span>زیاد</span><span>بحرانی</span></div>` +
+    `<div class="score-meta">فاکتورهای واردشده: <span id="${id}_count">0</span> · کامل‌بودن داده: <span id="${id}_complete">0</span>٪ · امتیاز خام: <span id="${id}_pts">0</span></div></div>` +
+    `<div class="notes" id="${id}_notes" aria-live="polite"></div><div class="drivers" id="${id}_drivers"></div>` +
+    `<div class="sections-grid">${t.groups.map(groupHTML).join('')}${mods}${ev}</div>` +
+    `<div class="concord" id="${id}_concord" aria-live="polite"></div>` + lib +
+    `<div class="interp-table"><div class="interp-header"><span>📊</span><h3>راهنمای تفسیر شاخص ریسک (از ۱۰۰)</h3></div><div class="interp-rows">` +
+    t.interp.map((r, i) => `<div class="interp-row" id="ir_${id}_${i}"><div class="interp-range">${r[0]}</div><span class="interp-badge ${r[1]}">${r[2]}</span><div class="interp-desc">${r[3]}</div></div>`).join('') + '</div></div>' +
+    `<div class="disclaimer">این ابزار غربالگری نیمه‌کمی است؛ وزن‌ها و آستانه‌ها بر پایه‌ی قضاوت کارشناسی و مرور منابع تعیین شده و با داده‌ی بالینی اعتبارسنجی نشده‌اند. برای هر عدد «موقتی» منبع مستقل تأیید نشده است.</div>` +
+    `<div class="btn-row"><button type="button" class="btn-reset" data-act="reset" data-tool="${id}">↺ پاک کردن این تب</button><button type="button" class="btn-pdf" data-act="print">🖨️ خروجی PDF</button></div>` +
+    `<section class="ref-section" id="refs_${id}"></section>`;
+}
+function toolRefs(t) {
+  const set = new Set();
+  const add = x => x && (x.refs || []).forEach(r => set.add(r));
+  t.groups.forEach(g => g.factors.forEach(f => add(f.tip)));
+  (t.modifiers || []).forEach(m => add(m.tip));
+  if (t.evidence) t.evidence.factors.forEach(f => add(f.tip));
+  (t.library || []).forEach(l => set.add(l[2]));
+  return Array.from(set).filter(r => r && !/^موقتی/.test(r));
+}
+function sharedHTML() {
+  const inputs = SHARED.map(s => `<label class="sh-field${xc(s.id)}"><span>${esc(s.label)}</span><span class="mod-inp"><input class="factor-input" type="text" inputmode="decimal" autocomplete="off" data-key="${s.id}" id="i_${s.id}" placeholder="${esc(s.ph)}"><span class="input-unit">${esc(s.unit)}</span></span></label>`).join('');
+  const sels = SHARED_SELECTS.map(s => `<label class="sh-field${xc(s.id)}"><span>${esc(s.label)}</span><select data-key="${s.id}" data-kind="select">${s.options.map(([l, v]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>`).join('');
+  return `<div class="shared-head"><div><h3>مشخصات جیره‌ی گاو شیری</h3><p>یک بار وارد کنید؛ هر دو تب MFD و SARA از همین مقادیر استفاده می‌کنند. (جیره‌ی close-up کتوز جداست.)</p></div></div>` +
+    `<div class="shared-grid">${inputs}${sels}</div><div class="shared-derived" id="sh_derived" aria-live="polite"></div>` +
+    `<div class="btn-row"><button type="button" class="btn-reset" data-act="reset-shared">↺ پاک کردن پنل جیره</button></div>`;
+}
+
+/* ── build ── */
+function build() {
+  $('#tabs').innerHTML = TABS.map(([id, a, b], i) => `<button type="button" role="tab" class="tab-btn${i === 0 ? ' active' : ''}" id="tab_${id}" aria-selected="${i === 0}" aria-controls="panel-${id}" data-tab="${id}">${a}<span class="tab-label">${b}</span></button>`).join('');
+  $('#shared-panel').innerHTML = sharedHTML();
+  $('#panels').innerHTML = TOOLS.map((t, i) => `<div class="tab-panel${i === 0 ? ' active' : ''}" id="panel-${t.id}" role="tabpanel" aria-labelledby="tab_${t.id}">${toolHTML(t)}</div>`).join('');
+  TOOLS.forEach(t => {
+    const refs = toolRefs(t);
+    $('#refs_' + t.id).innerHTML = `<h2>منابع</h2><div class="ref-group">${refs.map(r => `<span class="ref-item">${esc(r)}</span>`).join('')}</div>`;
+  });
+}
+function toolKeys(t) {
+  const ks = [];
+  t.groups.forEach(g => { g.factors.forEach(f => { if (!f.shared && !f.auto) ks.push(f.id); }); (g.helpers || []).forEach(h => ks.push(h.id)); });
+  (t.modifiers || []).forEach(m => m.fields.forEach(f => ks.push(f.id)));
+  if (t.evidence) { t.evidence.factors.forEach(f => { if (!f.auto) ks.push(f.id); }); (t.evidence.helpers || []).forEach(h => ks.push(h.id)); }
+  return ks;
+}
+function syncInputs() {
+  $$('[data-key]').forEach(el => {
+    const k = el.dataset.key;
+    if (el.matches('button')) return;
+    const v = S.raw[k];
+    if (el.type === 'checkbox') el.checked = !!v;
+    else if (el.tagName === 'SELECT') { el.value = v === undefined ? (SHARED_SELECTS.find(s => s.id === k) ? String(SHARED_SELECTS.find(s => s.id === k).def) : el.options[0].value) : String(v); }
+    else el.value = v === undefined ? '' : v;
+  });
+  $$('[data-herd]').forEach(el => { el.value = S.herd[el.dataset.herd] || ''; });
+}
+
+/* ── painting ── */
+const STATUS = [
+  ['✅', 'کم‌ریسک', 'rgba(46,160,67,.1)', 'rgba(46,160,67,.3)', 'var(--risk-0)'],
+  ['⚠️', 'متوسط', 'rgba(230,168,23,.1)', 'rgba(230,168,23,.3)', 'var(--risk-mid)'],
+  ['🔶', 'پرریسک', 'rgba(217,119,6,.1)', 'rgba(217,119,6,.3)', 'var(--risk-high)'],
+  ['🔴', 'بحرانی', 'rgba(196,75,43,.1)', 'rgba(196,75,43,.3)', 'var(--risk-crit)']
+];
+function paint(t, r) {
+  const id = t.id;
+  if (!r.ready) r = Object.assign({}, r, { possible: 0, drivers: [], gated: false, pctSum: 0, final: 0 });
+  setText(id + '_index', r.possible ? String(Math.round(r.final)) : '—');
+  setText(id + '_complete', String(Math.round(r.completeness)));
+  setText(id + '_ev', r.ev && r.ev.norm != null ? r1(r.ev.score10) : '—');
+  setText(id + '_evlevel', r.ev && r.ev.level != null ? EV_LABELS[r.ev.level] : '—');
+  setText(id + '_count', `${r.nEntered} از ${r.nTotal}`);
+  setText(id + '_pts', `${r1(r.points)} از ${r1(r.possible)}`);
+  $('#' + id + '_meter').style.width = (r.possible ? r.final : 0) + '%';
+  const st = STATUS[r.possible ? r.tier : 0], box = $('#' + id + '_status');
+  box.style.background = st[2]; box.style.border = '1px solid ' + st[3];
+  $('.status-icon', box).textContent = st[0];
+  const tx = $('.status-text', box); tx.textContent = st[1]; tx.style.color = st[4];
+  if (!r.ready) { $('.status-icon', box).textContent = '…'; tx.textContent = 'داده ناکافی'; tx.style.color = 'var(--text-muted)'; box.style.background = 'var(--surface2)'; box.style.borderColor = 'var(--border)'; }
+  t.interp.forEach((_, i) => $('#ir_' + id + '_' + i).classList.toggle('active', !!r.possible && i === r.tier));
+
+  // notes: gate + modifiers
+  const notes = [];
+  if (!r.ready) notes.push(`<div class="note-gate">برای محاسبه‌ی شاخص وارد کنید: ${esc(r.missing.join('، '))}</div>`);
+  const bad = Object.keys(LIMITS).filter(k => S.raw[k] !== undefined && S.raw[k] !== '' && isNaN(readNum(S.raw, k)) && (toolKeys(t).includes(k) || (t.id !== 'ket' && SHARED.some(x => x.id === k))));
+  bad.forEach(k => { const e = document.querySelector(`label[for="i_${k}"]`); const lab = (SHARED.find(x => x.id === k) || {}).label || (e && e.textContent.replace(':', '')) || (document.getElementById('i_' + k) || {}).ariaLabel || k; notes.push(`<div class="note-gate">مقدار «${esc(lab)}» نامعتبر است (بازه‌ی مجاز ${LIMITS[k][0]} تا ${LIMITS[k][1]}) و لحاظ نشد.</div>`); });
+  if (t.id !== 'ket' && S.raw.pendf && !PE_REF[S.raw.pendfMethod]) notes.push('<div class="note-gate">روش اندازه‌گیری peNDF را انتخاب کنید.</div>');
+  const hidden = [...EXPERT].filter(k => S.raw[k] !== undefined && S.raw[k] !== '' && !(k === 'ferm' && Number(S.raw[k]) === 1) && (toolKeys(t).includes(k) || (t.id !== 'ket' && [...SHARED, ...SHARED_SELECTS].some(x => x.id === k))));
+  if (S.quick && hidden.length) notes.push('<div class="note-mod">چند مقدار تخصصیِ پنهان هم در محاسبه لحاظ شده است.</div>');
+  if (r.gated && r.gate) notes.push(`<div class="note-gate">🚧 ${esc(r.gate.msg)}</div>`);
+  if (r.pctSum) notes.push(`<div class="note-mod">🎚️ مجموع اصلاح‌کننده‌ها: ${r.pctSum > 0 ? '+' : ''}${r1(r.pctSum)}٪ (شاخص پایه ${r1(r.base)} ← ${r1(Math.min(100, Math.max(0, r.base * (1 + r.pctSum / 100))))})</div>`);
+  if (r.extra) notes.push(`<div class="note-mech">🧭 ${esc(r.extra)}</div>`);
+  $('#' + id + '_notes').innerHTML = notes.join('');
+
+  // drivers
+  const top = r.drivers.filter(d => d.pts > 0.05).slice(0, 4);
+  const mx = top.length ? top[0].pts : 1;
+  $('#' + id + '_drivers').innerHTML = top.length ? '<div class="drv-title">بیشترین سهم در شاخص</div>' + top.map(d =>
+    `<div class="driver-row"><span class="drv-label">${esc(d.label)}</span><span class="drv-bar"><i style="width:${(d.pts / mx * 100).toFixed(0)}%"></i></span><b>${r1(d.pts)}</b></div>`).join('') : '';
+
+  // concordance
+  $('#' + id + '_concord').innerHTML = r.concord.length ? '<div class="drv-title">همخوانی ریسک و شواهد</div>' + r.concord.map(c => `<p>${esc(c)}</p>`).join('') : '';
+
+  // groups & factors
+  r.gs.forEach(x => {
+    setText('g_' + x.g.id, x.entered ? r1(x.points) : '0');
+    x.rows.forEach(row => paintRow(row));
+  });
+  if (r.ev) r.ev.rows.forEach(paintRow);
+
+  // modifiers
+  r.mods.forEach(m => {
+    setText('mp_' + m.m.id, m.pct ? `${m.pct > 0 ? '+' : ''}${r1(m.pct)}٪` : '');
+    setText('mn_' + m.m.id, (m.note) || '');
+  });
+}
+function paintRow(row) {
+  const f = row.f;
+  setText('fs_' + f.id, row.entered ? r1(row.score) : '—');
+  const v = document.getElementById('v_' + f.id);
+  if (v) v.textContent = row.entered ? fmtVal(row.value) : '—';
+}
+function paintChips() {
+  $$('.range-btn[data-key]').forEach(b => {
+    const k = b.dataset.key, raw = S.raw[k];
+    let on = false;
+    if (raw !== undefined && raw !== '') on = b.dataset.kind === 'cat' ? String(raw) === b.dataset.val : parseNum(raw) === Number(b.dataset.val);
+    b.classList.toggle('selected', on);
+    b.setAttribute('aria-pressed', on);
+  });
+}
+function paintShared() {
+  const c = makeCtx(S.raw), el = $('#sh_derived');
+  const parts = [];
+  if (c.d.effStarch !== null) parts.push(`نشاسته‌ی مؤثر: <b>${r1(c.d.effStarch)}</b>٪`);
+  if (c.d.peRatio !== null) parts.push(`peNDF نسبت به مرجع روش: <b>${r1(c.d.peRatio)}</b>٪`);
+  el.innerHTML = parts.join(' · ');
+}
+function update() {
+  TOOLS.forEach(t => paint(t, evalTool(t, S.raw)));
+  paintChips(); paintShared(); save();
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ raw: S.raw, herd: S.herd, tab: S.tab, quickPref: S.quick })); } catch (e) { /* storage unavailable */ } }
+function load() {
+  try { const o = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (o) { S.raw = o.raw || {}; S.herd = o.herd || {}; S.raw = cleanRaw(S.raw); S.tab = TOOLS.some(t => t.id === o.tab) ? o.tab : 'mfd'; S.quick = o.quickPref === true; } } catch (e) { /* ignore */ }
+}
+
+/* ── actions ── */
+function cleanRaw(raw) {
+  const out = {}, cats = {};
+  TOOLS.forEach(t => [...t.groups, t.evidence || { factors: [] }].forEach(g => g.factors.forEach(f => { if (f.kind === 'cat') cats[f.id] = f.options.length; })));
+  SHARED_SELECTS.forEach(s => { cats[s.id] = s.options.map(o => String(o[1])); });
+  cats.ptype = 6;
+  Object.entries(raw || {}).forEach(([k, v]) => {
+    if (!['string', 'number'].includes(typeof v)) return;
+    const c = cats[k];
+    if (Array.isArray(c) && !c.includes(String(v))) return;
+    if (typeof c === 'number' && !(Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) < c)) return;
+    out[k] = v;
+  });
+  return out;
+}
+function applyMode() {
+  document.body.classList.toggle('quick', S.quick);
+  $('#modeBtn').textContent = S.quick ? 'بازگشت به حالت تخصصی' : 'رفتن به حالت سریع';
+}
+function switchTab(id) {
+  S.tab = id;
+  $$('.tab-btn').forEach(b => { const on = b.dataset.tab === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + id));
+  $('#shared-panel').hidden = !(id === 'mfd' || id === 'sara');
+  save();
+}
+function doPrint() {
+  const t = TOOLS.find(x => x.id === S.tab), h = S.herd;
+  const row = (a, b) => b ? `<span><b>${a}:</b> ${esc(b)}</span>` : '';
+  $('#printHead').innerHTML = `<h1>${esc(t.fa)}</h1><div>${row('مزرعه', h.farm)}${row('گروه', h.group)}${row('DIM', h.dim)}${row('تاریخ', h.date || new Date().toLocaleDateString('fa-IR'))}${row('تهیه‌کننده', h.by)}</div>`;
+  window.print();
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ v: 2, herd: S.herd, raw: S.raw, saved: new Date().toISOString() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'dairy-risk-' + new Date().toISOString().slice(0, 10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function importJSON(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { const o = JSON.parse(rd.result); if (!o || typeof o.raw !== 'object') throw new Error('bad'); if (!o.raw) throw new Error('bad'); S.raw = cleanRaw(o.raw); S.herd = o.herd || {}; syncInputs(); update(); }
+    catch (e) { alert('فایل معتبر نیست. فقط فایل JSON ذخیره‌شده از همین ابزار را بازیابی کنید.'); }
+  };
+  rd.readAsText(file);
+}
+
+/* ── events ── */
+document.addEventListener('click', e => {
+  const tipBtn = e.target.closest('.tip-icon');
+  $$('.tip-wrap.open').forEach(w => { if (!tipBtn || w !== tipBtn.parentElement) { w.classList.remove('open'); $('.tip-icon', w).setAttribute('aria-expanded', 'false'); } });
+  if (tipBtn) { const w = tipBtn.parentElement, on = w.classList.toggle('open'); tipBtn.setAttribute('aria-expanded', on); return; }
+  const tab = e.target.closest('[data-tab]'); if (tab) { switchTab(tab.dataset.tab); return; }
+  const chip = e.target.closest('.range-btn[data-key]');
+  if (chip) {
+    const k = chip.dataset.key;
+    S.raw[k] = chip.dataset.kind === 'cat' ? Number(chip.dataset.val) : chip.dataset.val;
+    if (chip.dataset.kind !== 'cat') { const inp = document.getElementById('i_' + k); if (inp) inp.value = chip.dataset.val; }
+    update(); return;
+  }
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    if (act.dataset.act === 'mode') { S.quick = !S.quick; applyMode(); update(); }
+    if (act.dataset.act === 'print') doPrint();
+    if (act.dataset.act === 'reset') { toolKeys(TOOLS.find(t => t.id === act.dataset.tool)).forEach(k => delete S.raw[k]); syncInputs(); update(); }
+    if (act.dataset.act === 'reset-shared') { [...SHARED.map(s => s.id), ...SHARED_SELECTS.map(s => s.id)].forEach(k => delete S.raw[k]); syncInputs(); update(); }
+    if (act.dataset.act === 'export') exportJSON();
+    if (act.dataset.act === 'import') $('#fileImport').click();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.tip-wrap.open').forEach(w => w.classList.remove('open')); });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.herd) { S.herd[el.dataset.herd] = el.value; save(); return; }
+  if (el.dataset.key && el.type === 'text') { S.raw[el.dataset.key] = el.value; update(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'fileImport') { if (el.files[0]) importJSON(el.files[0]); el.value = ''; return; }
+  if (!el.dataset.key) return;
+  if (el.type === 'checkbox') { if (el.checked) S.raw[el.dataset.key] = 1; else delete S.raw[el.dataset.key]; update(); }
+  else if (el.tagName === 'SELECT') { S.raw[el.dataset.key] = el.value; update(); }
+});
+window.addEventListener('beforeprint', () => doPrint_head());
+function doPrint_head() {
+  const t = TOOLS.find(x => x.id === S.tab), h = S.herd;
+  $('#printHead').innerHTML = `<h1>${esc(t.fa)}</h1><div>${['farm|مزرعه', 'group|گروه', 'dim|DIM', 'date|تاریخ', 'by|تهیه‌کننده'].map(p => { const [k, l] = p.split('|'); const v = h[k] || (k === 'date' ? new Date().toLocaleDateString('fa-IR') : ''); return v ? `<span><b>${l}:</b> ${esc(v)}</span>` : ''; }).join('')}</div>`;
+}
+
+/* ── init ── */
+function init() {
+  load(); build(); syncInputs(); applyMode();
+  $('#fileImport').setAttribute('accept', 'application/json,.json');
+  switchTab(S.tab); update();
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
